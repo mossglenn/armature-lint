@@ -77,8 +77,8 @@ describe('armature-lint keep', () => {
     const { hub, io, err } = setup();
     expect(await main(['keep', '--subject', OBJ], io)).toBe(2);
     expect(err.at(-1)).toMatch(/^keep needs --rule and --subject/);
-    expect(await main(['keep', '--rule', 'prereq.cycle', '--subject', OBJ], io)).toBe(2);
-    expect(err.at(-1)).toBe('There is no rule "prereq.cycle"; armature-lint rules lists them.');
+    expect(await main(['keep', '--rule', 'structure.spof', '--subject', OBJ], io)).toBe(2);
+    expect(err.at(-1)).toBe('There is no rule "structure.spof"; armature-lint rules lists them.');
     expect(await main(['keep', '--rule', 'coverage.regressed', '--subject', OBJ], io)).toBe(2);
     expect(err.at(-1)).toBe('coverage.regressed compares with a merge target; name it with --base.');
     expect(await main(['keep', '--rule', 'coverage.uncovered', '--subject', OBJ, '--dismiss', '  '], io)).toBe(2);

@@ -1,14 +1,14 @@
 /**
- * The catalog: the ten rules of the lint plan's §13 that need no path read.
- * The three prerequisite rules (`prereq.cycle`, `prereq.assessed-before-taught`,
- * `prereq.bloom-descends`) wait for the hub's path read (Armature's SESSION.md
- * item 18; decided 2026-11-22), so that Lint stays a client that read is
- * tested against.
+ * The catalog: the thirteen rules of the lint plan's §13. The three
+ * prerequisite rules (`prereq.*`) read the hub's path read (Armature's
+ * ADR-0074, revision 2026-11-30), as decided on 2026-11-22 so that Lint stays
+ * a client that read is tested against; against an older hub they are not run.
  */
 import type { Rule } from '../types.js';
 import { bloomGap, triangleIncomplete, untargetedObjective } from './alignment.js';
 import { overAssessed, regressed, uncovered } from './coverage.js';
 import { assessedBeforePracticed } from './order.js';
+import { assessedBeforeTaught, bloomDescends, cycle } from './prereq.js';
 import { unreferenced } from './orphan.js';
 import { agentUnattested, selfAttestedOnly } from './review.js';
 
@@ -20,6 +20,9 @@ export const RULES: readonly Rule[] = [
   untargetedObjective,
   triangleIncomplete,
   assessedBeforePracticed,
+  cycle,
+  assessedBeforeTaught,
+  bloomDescends,
   selfAttestedOnly,
   agentUnattested,
   unreferenced,

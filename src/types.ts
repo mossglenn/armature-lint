@@ -16,6 +16,7 @@ import type {
   AttestationsReport,
   CourseCoverageReport,
   ModuleContentReport,
+  PathsReport,
 } from '@armature/client';
 
 /** When a rule runs: a local write, a push from a workspace, a merge (lint plan §5). */
@@ -64,6 +65,12 @@ export interface Snapshot {
   attestations: Record<string, AttestationsReport>;
   /** The merge target's coverage, for `coverage.regressed`; absent when no base was named. */
   base?: { ref: string; commit?: string; coverage: CourseCoverageReport };
+  /**
+   * `GET /intelligence/paths` from every objective through its prerequisites (Armature's ADR-0074), for the
+   * `prereq.*` rules; absent when the hub has no path read or refused the walk, `prerequisitesUnavailable` saying why.
+   */
+  prerequisites?: PathsReport;
+  prerequisitesUnavailable?: string;
 }
 
 /** What a rule flags: one record (or one part of one), and why. */
@@ -87,8 +94,8 @@ export interface Rule {
   summary: string;
   /** The action with no policy at all: quiet by design (lint plan §13). */
   defaults: EventActions;
-  /** Which part of the snapshot the rule cannot run without, when it needs more than the defaults load. */
-  needs?: 'base';
+  /** Which part of the snapshot the rule cannot run without: the merge target's coverage, or the prerequisite walk. */
+  needs?: 'base' | 'prerequisites';
   evaluate(snapshot: Snapshot): Hit[];
 }
 

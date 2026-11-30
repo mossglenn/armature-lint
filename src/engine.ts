@@ -38,6 +38,10 @@ export function lint(snapshot: Snapshot, options: LintOptions = {}): LintResult 
       outcomes.push({ rule: rule.id, action, ran: false, skipped: 'no merge target named (--base)', hits: 0 });
       continue;
     }
+    if (rule.needs === 'prerequisites' && !snapshot.prerequisites) {
+      outcomes.push({ rule: rule.id, action, ran: false, skipped: snapshot.prerequisitesUnavailable ?? 'the prerequisite walk was not read', hits: 0 });
+      continue;
+    }
     const found = rule.evaluate(snapshot);
     outcomes.push({ rule: rule.id, action, ran: true, hits: found.length });
     for (const hit of found) {

@@ -52,7 +52,7 @@ describe('a policy', () => {
   });
 
   it('warns about a rule this Lint does not know, and runs', () => {
-    expect(parsePolicy({ rules: { 'prereq.cycle': 'warn' } }).warnings).toEqual(['The policy names "prereq.cycle", which this version of Lint does not know; it is ignored.']);
+    expect(parsePolicy({ rules: { 'structure.spof': 'warn' } }).warnings).toEqual(['The policy names "structure.spof", which this version of Lint does not know; it is ignored.']);
   });
 
   it('refuses an action or an event it does not know, and anything beside rules', () => {
