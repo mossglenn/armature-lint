@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@armature/client':
-        specifier: github:mossglenn/armature#3018c27b2a1d2323e42d609a5aea80e045dffcb5&path:packages/client
-        version: https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/client(@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/types)
+        specifier: github:mossglenn/armature#61fd313b4e6507a91bac25539ad59789649db334&path:packages/client
+        version: https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/client(@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/types)
       '@armature/types':
-        specifier: github:mossglenn/armature#3018c27b2a1d2323e42d609a5aea80e045dffcb5&path:packages/types
-        version: https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/types
+        specifier: github:mossglenn/armature#61fd313b4e6507a91bac25539ad59789649db334&path:packages/types
+        version: https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/types
       zod:
         specifier: 4.3.6
         version: 4.3.6
@@ -33,14 +33,14 @@ importers:
 
 packages:
 
-  '@armature/client@https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/client':
-    resolution: {path: packages/client, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5}
+  '@armature/client@https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/client':
+    resolution: {path: packages/client, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334}
     version: 0.1.0
     peerDependencies:
       '@armature/types': 0.1.0
 
-  '@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/types':
-    resolution: {path: packages/types, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5}
+  '@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/types':
+    resolution: {path: packages/types, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334}
     version: 0.1.0
 
   '@esbuild/aix-ppc64@0.25.12':
@@ -732,11 +732,11 @@ packages:
 
 snapshots:
 
-  '@armature/client@https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/client(@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/types)':
+  '@armature/client@https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/client(@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/types)':
     dependencies:
-      '@armature/types': https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/types
+      '@armature/types': https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/types
 
-  '@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/3018c27b2a1d2323e42d609a5aea80e045dffcb5#path:packages/types':
+  '@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/61fd313b4e6507a91bac25539ad59789649db334#path:packages/types':
     dependencies:
       zod: 4.3.6
 
