@@ -2,7 +2,7 @@
 
 Soft design rules for a learning design kept in an [Armature](https://github.com/mossglenn/armature) hub: objectives no item assesses, items below their objective's Bloom's level, formative checks placed before the teaching, AI-drafted records no person has reviewed. Lint reads the hub at one commit through `/api/v1` and says what each rule flags. It is a client of the hub like any other tool. It never touches the store and runs no code inside the hub.
 
-**Status: L3** (2026-11-30). The rule engine (`@armature/lint`, ten rules); a command line that runs it once against any hub and ref (L1, 2026-11-22); `watch` beside a desktop hub and `serve` beside a remote, posting check runs that a push or a merge can require (Armature's ADR-0070; L2, 2026-11-25); and keeping a hit as a finding, dismissing one with a reason, and writing and reading requirements from the command line (L3). The plan, with every decision and its reason, is [docs/plan.md](docs/plan.md); the whole design is Armature's [docs/lint-plan.md](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md).
+**Status: L3** (2026-11-30). The rule engine (`@armature/lint`, thirteen rules, three of them over the hub's path read); a command line that runs it once against any hub and ref (L1, 2026-11-22); `watch` beside a desktop hub and `serve` beside a remote, posting check runs that a push or a merge can require (Armature's ADR-0070; L2, 2026-11-25); and keeping a hit as a finding, dismissing one with a reason, and writing and reading requirements from the command line (L3). The plan, with every decision and its reason, is [docs/plan.md](docs/plan.md); the whole design is Armature's [docs/lint-plan.md](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md).
 
 ## Running it
 
@@ -65,7 +65,7 @@ lint: you_unit-3 at 42d722d9…, as a commit: pass, 8 for information
   A change saved on the program's Settings page reaches `watch` at once, and one made by hand within about 10 seconds: the hub's event feed tells it (Armature 2026-11-25 and later). Against an older hub, which tells nothing since the file makes no commit, `watch` looks again whenever the feed has been quiet.
 - **When the remote requires a Lint check** of merges from your workspace into its parent, it also posts a preview under that check's name, its summary beginning "Preview of the remote's …". The remote's own service decides; the preview tells you beforehand.
 
-`watch` runs until its standard input closes (as the desktop program's Tools list stops it) or it gets SIGINT or SIGTERM; from a terminal, Ctrl-C.
+`watch` runs until its standard input closes (as the desktop program's Tools list stops it) or it gets SIGINT or SIGTERM; from a terminal, Ctrl-C. Started before you have made a workspace, it says so once and looks again every 2 seconds, checking the first workspace as soon as it is made.
 
 ## Beside a remote: `serve`
 
@@ -155,6 +155,11 @@ One action applies at every event; an object names some events and keeps the def
 | `review.self-attested-only` | An item attested only by its own author |
 | `review.agent-unattested` | A record an agent created with no current affirmation by a person |
 | `orphan.unreferenced` | An artifact nothing references |
+| `prereq.cycle` | Objectives whose prerequisites lead back to themselves |
+| `prereq.assessed-before-taught` | An objective assessed in a module before any module of its course, at or before it, teaches its prerequisite |
+| `prereq.bloom-descends` | A prerequisite at a higher Bloom's level than the objective that needs it |
+
+The three `prereq.*` rules read the hub's path read (Armature's revision 2026-11-30, ADR-0074). Against an older hub they are listed as not run, with the reason, and the other rules run as before.
 
 Lint reports records, never people: no rule or output groups hits by author (Armature's ADR-0021). A hit becomes part of the design record only when a person keeps it as a finding (`keep`).
 
@@ -164,6 +169,8 @@ Lint reports records, never people: no rule or output groups hits by author (Arm
 pnpm run typecheck
 pnpm test                                     # the rules, the engine, the command line, watch and serve against fake hubs
 ARMATURE_HUB_URL=http://localhost:3198 pnpm test   # and against a real hub serving Armature's main seed
+# with a workspace hub beside it as well, for watch's contract test:
+ARMATURE_HUB_URL=http://localhost:3198 ARMATURE_WORKSPACE_HUB_URL=http://localhost:3197 ARMATURE_LOCAL_TOKEN=<its key> pnpm test
 ```
 
 A hub over a fresh main seed, from an Armature checkout, on a database of its own so nothing else is disturbed:
@@ -172,9 +179,12 @@ A hub over a fresh main seed, from an Armature checkout, on a database of its ow
 export TERMINUS_DB=armature_lint
 node scripts/load_schema.js --recreate && node scripts/seed_data.js
 cd app && npm run build:hub && TERMINUS_DB=armature_lint PORT=3198 HOST=127.0.0.1 node dist/server.mjs
+# a workspace hub beside it, holding no workspace yet; its folder is emptied whenever the database is recreated
+ARMATURE_ROLE=workspace ARMATURE_REMOTE_URL=http://localhost:3198 ARMATURE_WORKSPACE_DIR=<an empty folder> \
+  ARMATURE_LOCAL_TOKEN=<its key> ARMATURE_WORKSPACE_ACTIONS=routes PORT=3197 HOST=127.0.0.1 node dist/server.mjs
 ```
 
-Lint writes nothing to the graph: a check run makes no commit. The contract test of `serve` does, as the seed's designer: it registers `agent:lint/contract` and a requirement for it, Advisory and bound to the branch `lint-contract` alone, and commits once to that branch, so a local database grows by two commits a run; the seed test reads at the seed's own last commit and is not disturbed. `@armature/client` and `@armature/types` are pinned to an Armature commit in `package.json`; CI's contract job seeds that commit's main seed.
+A check run makes no commit, but the contract tests write, as the seed's designer, and reuse what they wrote: the test of `serve` registers `agent:lint/contract` and a requirement for it, Advisory and bound to the branch `lint-contract` alone, and commits once to that branch (two commits a run); the test of `keep` dismisses one hit on the branch `lint-keep-contract`, once, and on later runs checks that a second `keep` is refused; the test of `watch` makes the workspace `lint-watch` and commits once to it locally, never pushed. The seed test reads at the seed's own last commit and is not disturbed. `@armature/client` and `@armature/types` are pinned to an Armature commit in `package.json`; CI's contract job seeds that commit's main seed.
 
 ## License
 
