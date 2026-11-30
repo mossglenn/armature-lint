@@ -344,6 +344,35 @@ describe('armature-lint watch', () => {
     ]);
   });
 
+  it('waits quietly for the first workspace, then says who it is and checks it, not again at the next sweep', async () => {
+    const hub = fakeHub(owner);
+    hub.state.empty = true;
+    const slept: number[] = [];
+    const t = io(hub, 2, {
+      follow: {
+        rounds: 2,
+        sleep: async (ms: number) => {
+          slept.push(ms);
+          // The person makes a workspace while Lint waits: the clone brings main, the owner and the branch.
+          if (slept.length === 3) {
+            hub.state.empty = false;
+            hub.workspace('amos_unit-3');
+            hub.branch('amos_unit-3', 'c-unit-1');
+          }
+        },
+      },
+    });
+    expect(await main(['watch'], t.io)).toBe(0);
+    expect(slept).toEqual([2000, 2000, 2000]);
+    expect(t.err).toEqual([
+      'This computer holds no workspace yet; looking again every 2 s, and checking once one is made.',
+      'The hub holds something to follow now.',
+    ]);
+    expect(t.out.slice(0, 2)).toEqual(['armature-lint watch: following http://hub.test.', 'armature-lint watch: reporting as User/demo-designer.']);
+    // This hub tells nothing of checks.json, so the quiet answer is followed by a sweep; knowing itself, it posts nothing new.
+    expect(hub.runsOn('amos_unit-3').map((r) => r.commit)).toEqual(['c-unit-1']);
+  });
+
   it('takes the local policy for its `lint` run', async () => {
     const hub = fakeHub(owner);
     hub.workspace('amos_unit-3');

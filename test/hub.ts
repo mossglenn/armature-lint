@@ -51,6 +51,8 @@ export function fakeHub(options: FakeHubOptions) {
     writes: [] as Array<{ branch: string; message: string; documents: Doc[]; ifMatch?: string; commit: string }>,
     /** Requests that fail as if the hub were down, before any is answered. */
     down: 0,
+    /** A workspace hub with no workspace cloned: no main, so the feed and `users/me` are 404 `unknown_ref`. */
+    empty: false,
     /** Answers to give instead, once each, to the next request for a path (`/export`, ...) whose query holds `query`. */
     failing: [] as Array<{ path: string; status: number; error: string; query?: Record<string, string> }>,
     script: [] as Array<() => void>,
@@ -141,6 +143,8 @@ export function fakeHub(options: FakeHubOptions) {
           schema: { route: '/api/v1/schema' },
         });
       }
+      if (state.empty && (path === '/events' || path === '/users/me')) return fail(404, 'unknown_ref', 'No such branch, commit or document');
+      if (state.empty && (path === '/branches' || path === '/workspace')) return ok([]);
       if (path === '/users/me') return me ? ok({ '@id': me, '@type': 'User', displayName: 'Lint', externalId: 'agent:lint/service', grants: [] }) : fail(404, 'not_registered');
       if (path === '/events') {
         const since = query.since;

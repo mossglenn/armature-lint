@@ -187,19 +187,30 @@ async function keepChecking(command: 'watch' | 'serve', args: string[], io: Io):
     io.stderr(`${hubUrl} serves no event feed or check runs (armature/checks, Armature's revision 2026-11-15); update the hub.`);
     return 2;
   }
-  const me = await whoAmI(client, io);
+  // A workspace hub with no workspace yet holds no User to resolve the owner to (404 unknown_ref, as the feed is):
+  // the identity is asked for again once the loop has something to follow, so a sweep can tell its own runs.
+  let me = await whoAmI(client, io, { quietIfEmpty: true });
+  let deferred = me === null;
   io.stdout(`armature-lint ${command}: following ${hubUrl}${me ? `, reporting as ${me}` : ''}.`);
+  const ready = async () => {
+    if (!deferred) return;
+    me = await whoAmI(client, io, { quietIfEmpty: false });
+    deferred = false;
+    if (me) io.stdout(`armature-lint ${command}: reporting as ${me}.`);
+  };
   // A personal requirement changes without a commit. A hub at PERSONAL_EVENTS_REVISION tells it, as
   // requirement.changed, which the loop answers with a sweep; an older one tells nothing, and watch sweeps after
   // every quiet answer instead.
   const sweepWhenIdle = command === 'watch' && !discovery.versions.includes(PERSONAL_EVENTS_REVISION);
 
-  const mode = command === 'watch' ? workspaceMode(client, policy) : remoteMode(client, me);
+  const mode = command === 'watch' ? workspaceMode(client, policy) : remoteMode(client, me ?? undefined);
   const signal = io.signal ?? new AbortController().signal;
   await follow(client, mode, {
     signal,
     wait,
     sweepWhenIdle,
+    ready,
+    ...(command === 'watch' ? { nothingYet: 'This computer holds no workspace yet; looking again every 2 s, and checking once one is made.' } : {}),
     warn: io.stderr,
     check: async (branch, commit) => {
       await reportOn(client, { branch, commit }, await mode.jobs(branch), { ...(me ? { me } : {}), log: io.stdout, warn: io.stderr });
@@ -323,10 +334,16 @@ async function requirement(args: string[], io: Io): Promise<number> {
 }
 
 /** The `User` this client resolves to, or undefined (with a warning) when the hub will not say. */
-async function whoAmI(client: ArmatureClient, io: Io): Promise<string | undefined> {
+/**
+ * The caller's `User` id, or `undefined` when the hub would not say (every head is then checked again after a
+ * restart). With `quietIfEmpty`, a hub that holds nothing yet (404 `unknown_ref`) gives `null` and no line: the
+ * loop asks again once there is something to follow.
+ */
+async function whoAmI(client: ArmatureClient, io: Io, { quietIfEmpty }: { quietIfEmpty: boolean }): Promise<string | null | undefined> {
   try {
     return (await client.users.me()).data['@id'];
   } catch (err) {
+    if (quietIfEmpty && err instanceof HubError && err.status === 404 && err.code === 'unknown_ref') return null;
     io.stderr(`The hub did not say who this is (${err instanceof HubError ? `${err.status} ${err.code}` : String(err)}); every head is checked again after a restart.`);
     return undefined;
   }
