@@ -7,7 +7,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { HUB_REVISION, main, PERSONAL_EVENTS_REVISION, type Io } from '../src/cli.js';
-import { fakeHub } from './hub.js';
+import { findingRef } from '../src/findings.js';
+import { doc } from './fixtures.js';
+import { fakeHub, MOD, OBJ } from './hub.js';
 
 function io(hub: ReturnType<typeof fakeHub>, rounds: number | undefined, extra: Partial<Io> = {}, files: Record<string, string> = {}) {
   const out: string[] = [];
@@ -189,6 +191,38 @@ describe('armature-lint serve', () => {
     await main(['serve'], io(hub, 1).io);
     expect(hub.runsOn('mine').map((r) => r.id)).toEqual(['old-1']);
     expect(hub.runsOn('theirs').map((r) => r.reporter)).toEqual(['User/demo-designer', 'User/lint-service']);
+  });
+
+  it("honors a person's dismissal under an unlocked requirement, not under a locked one, and checks again when the lock changes", async () => {
+    const hub = fakeHub({ role: 'remote' });
+    const params = { rules: { 'coverage.uncovered': { merge: 'require' } } };
+    const team = hub.requirement({ check: 'lint/team', params });
+    hub.requirement({ check: 'lint/floor', branch: 'elsewhere', locked: true, params });
+    hub.state.documents.push(
+      doc('User/designer', { externalId: 'demo-designer@example.edu', displayName: 'Designer' }),
+      doc('DesignFinding/f1', {
+        label: 'Lint: coverage.uncovered',
+        finding: 'Explain bias is Uncovered in Ethics',
+        subject: [OBJ],
+        regarding: MOD,
+        status: 'Dismissed',
+        resolutionRationale: 'Assessed by the capstone.',
+        createdBy: 'User/designer',
+        externalRefs: [findingRef('coverage.uncovered')],
+      })
+    );
+    hub.branch('amos_unit-3', 'c-unit-1');
+    // An administrator locks lint/team with the same params, so its hash stays the same.
+    hub.script(() => hub.requirementChanged(Object.assign(team, { locked: true }), 'c-main-2'));
+    await main(['serve'], io(hub, 2).io);
+
+    const runs = hub.runsOn('amos_unit-3').map((r) => [r.check, r.commit, r.conclusion, r.counts?.require, r.counts?.dismissed, r.counts?.dismissalsNotHonored]);
+    expect(runs).toEqual([
+      ['lint/team', 'c-unit-1', 'pass', 0, 1, undefined],
+      ['lint/floor', 'c-unit-1', 'fail', 1, undefined, 1],
+      // Same commit, same hash: checked again because the run before honored a dismissal the lock no longer allows.
+      ['lint/team', 'c-unit-1', 'fail', 1, undefined, 1],
+    ]);
   });
 
   it('refuses a workspace hub, and a hub without the feed', async () => {
