@@ -15,8 +15,8 @@
     "armature-lint": "dist/armature-lint.mjs"
   },
   "dependencies": {
-    "@armature/client": "github:mossglenn/armature#3018c27b2a1d2323e42d609a5aea80e045dffcb5&path:packages/client",
-    "@armature/types": "github:mossglenn/armature#3018c27b2a1d2323e42d609a5aea80e045dffcb5&path:packages/types",
+    "@armature/client": "github:mossglenn/armature#61fd313b4e6507a91bac25539ad59789649db334&path:packages/client",
+    "@armature/types": "github:mossglenn/armature#61fd313b4e6507a91bac25539ad59789649db334&path:packages/types",
     "zod": "4.3.6"
   },
   "devDependencies": {

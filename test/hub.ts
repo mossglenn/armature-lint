@@ -98,7 +98,7 @@ export function fakeHub(options: FakeHubOptions) {
     },
     /** `checks.json` changed, as a hub at 2026-11-25 tells it: no commit, no branch. */
     personalChanged(requirements: string[]) {
-      state.events.push({ type: 'requirement.changed', personal: true, requirements } as FeedEvent);
+      state.events.push({ type: 'requirement.changed', personal: true, requirements });
     },
     restart() {
       state.life++;
