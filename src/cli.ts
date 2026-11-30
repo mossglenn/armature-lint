@@ -6,6 +6,12 @@
  *   armature-lint rules [--json]
  *   armature-lint watch [--hub URL] [--policy FILE]          (L2)
  *   armature-lint serve [--hub URL]                          (L2)
+ *   armature-lint keep  --rule R --subject S [--fragment F] [--context M]
+ *                       [--branch B] [--base B] [--dismiss REASON]   (L3)
+ *   armature-lint requirements [--target B] [--from S] [--event E] [--json]   (L3)
+ *   armature-lint requirement set --check C [--branch B] [--from-prefix P] --level L
+ *                       [--locked] [--reporter AGENT] --policy FILE --rationale TEXT   (L3)
+ *   armature-lint requirement revoke --check C [--branch B] [--from-prefix P] --rationale TEXT   (L3)
  *
  * `run` reads the hub at one commit and prints what each rule flags; it exits
  * 0 when the conclusion is `pass`, 1 when it is `fail`, 2 when it could not
@@ -17,6 +23,13 @@
  * stopped: `watch` when its standard input closes, as the desktop program's
  * Tools list stops what it started, either on SIGINT or SIGTERM (`bin.ts`).
  * Either exits 2 at once when the hub is the other role or serves no feed.
+ *
+ * `keep` writes one hit as a `DesignFinding` (Open, or Dismissed with a
+ * reason), as the caller (`keep.ts`): 0 written, 1 refused (no such hit, or a
+ * finding already stands for it), 2 could not run. `requirements` prints what
+ * the Lint requirements that apply to a merge ask, rule by rule, and
+ * `requirement set` and `revoke` write one on `main` (`requirements.ts`); each
+ * exits 0, or 2 when it could not.
  *
  * Environment, as the other Armature tools read it: `ARMATURE_HUB_URL`
  * (default http://localhost:3100; for `watch`, http://localhost:3101, the
@@ -31,11 +44,13 @@ import { parseArgs } from 'node:util';
 import { createClient, HubError, type ArmatureClient, type FetchLike } from '@armature/client';
 import { lint } from './engine.js';
 import { follow, type FollowOptions } from './follow.js';
+import { keep, KeepError } from './keep.js';
 import { formatResult } from './format.js';
 import { loadSnapshot } from './load.js';
 import { remoteMode, workspaceMode } from './modes.js';
 import { EMPTY_POLICY, parsePolicy, PolicyError, type Policy } from './policy.js';
 import { reportOn } from './report.js';
+import { explain, formatExplanation, RequirementError, revokeRequirement, setRequirement } from './requirements.js';
 import { RULES } from './rules/index.js';
 import { EVENTS, type LintEvent } from './types.js';
 
@@ -72,11 +87,19 @@ const USAGE = `Usage:
   armature-lint rules [--json]
   armature-lint watch [--hub URL] [--policy FILE]    follow a workspace hub, post a run per new head
   armature-lint serve [--hub URL]                    follow a remote hub as the agent its requirements name
+  armature-lint keep  --rule ID --subject ID [--fragment ID] [--context ID] [--branch NAME]
+                      [--base NAME] [--dismiss REASON]
+                                                     write a hit as a DesignFinding: Open, or Dismissed
+  armature-lint requirements [--target NAME] [--from NAME] [--event commit|push|merge] [--json]
+                                                     what the Lint requirements on a merge ask, rule by rule
+  armature-lint requirement set --check NAME [--branch NAME] [--from-prefix TEXT]
+                      --level Required|Advisory [--locked] [--reporter agent:NAME] --policy FILE --rationale TEXT
+  armature-lint requirement revoke --check NAME [--branch NAME] [--from-prefix TEXT] --rationale TEXT
 
 Environment: ARMATURE_HUB_URL (default http://localhost:3100; for watch, http://localhost:3101),
 ARMATURE_USER, ARMATURE_TOKEN, and for watch ARMATURE_LOCAL_TOKEN.
 Exit status of run: 0 pass, 1 fail, 2 could not run. watch and serve run until stopped (watch: when its
-standard input closes); 2 if they cannot start.`;
+standard input closes); 2 if they cannot start. keep: 0 written, 1 refused, 2 could not run.`;
 
 export async function main(argv: string[], io: Io): Promise<number> {
   const [command, ...rest] = argv;
@@ -84,6 +107,9 @@ export async function main(argv: string[], io: Io): Promise<number> {
     if (command === 'run') return await run(rest, io);
     if (command === 'rules') return rules(rest, io);
     if (command === 'watch' || command === 'serve') return await keepChecking(command, rest, io);
+    if (command === 'keep') return await keepHit(rest, io);
+    if (command === 'requirements') return await requirements(rest, io);
+    if (command === 'requirement') return await requirement(rest, io);
     if (command === undefined || command === '--help' || command === '-h' || command === 'help') {
       io.stdout(USAGE);
       return command === undefined ? 2 : 0;
@@ -183,6 +209,119 @@ async function keepChecking(command: 'watch' | 'serve', args: string[], io: Io):
   return 0;
 }
 
+/** `keep`: one hit written as a finding, by the caller. */
+async function keepHit(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({
+    args,
+    strict: true,
+    options: {
+      hub: { type: 'string' },
+      rule: { type: 'string' },
+      subject: { type: 'string' },
+      fragment: { type: 'string' },
+      context: { type: 'string' },
+      branch: { type: 'string', default: 'main' },
+      base: { type: 'string' },
+      dismiss: { type: 'string' },
+    },
+  });
+  if (!values.rule || !values.subject) throw new UsageError('keep needs --rule and --subject, as run --verbose prints them.');
+  const client = clientFor(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
+  const outcome = await keep(client, {
+    rule: values.rule,
+    subject: values.subject,
+    branch: values.branch,
+    ...(values.fragment ? { fragmentId: values.fragment } : {}),
+    ...(values.context ? { context: values.context } : {}),
+    ...(values.base ? { base: { branch: values.base } } : {}),
+    ...(values.dismiss !== undefined ? { dismiss: values.dismiss } : {}),
+  });
+  if (!outcome.kept) {
+    io.stderr(`Not kept: ${outcome.reason}`);
+    return 1;
+  }
+  io.stdout(
+    `${outcome.status === 'Open' ? 'Kept' : 'Dismissed'} ${values.rule} on ${outcome.hit.subject}${outcome.hit.context ? ` in ${outcome.hit.context}` : ''}` +
+      ` as ${outcome.finding} (${outcome.status}), linted at ${outcome.at}; commit ${outcome.commit}.`
+  );
+  return 0;
+}
+
+/** `requirements`: every Lint requirement on a merge, and each rule's action under each. */
+async function requirements(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({
+    args,
+    strict: true,
+    options: {
+      hub: { type: 'string' },
+      target: { type: 'string', default: 'main' },
+      from: { type: 'string' },
+      event: { type: 'string', default: 'merge' },
+      json: { type: 'boolean', default: false },
+    },
+  });
+  if (!EVENTS.includes(values.event as LintEvent)) throw new UsageError(`--event is one of ${EVENTS.join(', ')}.`);
+  const client = clientFor(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
+  const explained = await explain(client, { target: values.target, event: values.event as LintEvent, ...(values.from ? { from: values.from } : {}) });
+  io.stdout(values.json ? JSON.stringify(explained, null, 2) : formatExplanation(explained));
+  return 0;
+}
+
+/** `requirement set` and `requirement revoke`: a Lint requirement on main, with the caller's own credential. */
+async function requirement(args: string[], io: Io): Promise<number> {
+  const [action, ...rest] = args;
+  if (action !== 'set' && action !== 'revoke') throw new UsageError('requirement is followed by set or revoke.');
+  const { values } = parseArgs({
+    args: rest,
+    strict: true,
+    options: {
+      hub: { type: 'string' },
+      check: { type: 'string' },
+      branch: { type: 'string' },
+      'from-prefix': { type: 'string' },
+      rationale: { type: 'string' },
+      ...(action === 'set'
+        ? {
+            level: { type: 'string' },
+            locked: { type: 'boolean', default: false },
+            reporter: { type: 'string', default: 'agent:lint/service' },
+            policy: { type: 'string' },
+          }
+        : {}),
+    },
+  });
+  const check = values.check as string | undefined;
+  const rationale = values.rationale as string | undefined;
+  if (!check) throw new UsageError(`requirement ${action} needs --check.`);
+  if (rationale === undefined) throw new UsageError(`requirement ${action} needs --rationale: every change to what a merge requires carries its reason.`);
+  const client = clientFor((values.hub as string | undefined) ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
+  const branch = values.branch as string | undefined;
+  const fromPrefix = values['from-prefix'] as string | undefined;
+  const where = { ...(branch ? { branch } : {}), ...(fromPrefix ? { fromPrefix } : {}) };
+
+  if (action === 'revoke') {
+    const revoked = await revokeRequirement(client, { check, rationale, ...where });
+    io.stdout(`Revoked ${revoked.id}; commit ${revoked.commit}.`);
+    return 0;
+  }
+  const level = values.level as string | undefined;
+  if (level !== 'Required' && level !== 'Advisory') throw new UsageError('requirement set needs --level Required or --level Advisory.');
+  const policyPath = values.policy as string | undefined;
+  if (!policyPath) throw new UsageError('requirement set needs --policy FILE, the policy its params carry.');
+  const written = await setRequirement(client, {
+    check,
+    level,
+    locked: values.locked as boolean,
+    reporter: values.reporter as string,
+    params: await readJson(policyPath, io),
+    rationale,
+    ...where,
+  });
+  for (const warning of written.warnings) io.stderr(warning);
+  io.stdout(`Wrote ${written.id} on main: ${check}, ${level}, merges into ${values.locked ? 'every branch (locked)' : (branch ?? 'main')}${fromPrefix ? ` from ${fromPrefix}…` : ''}; commit ${written.commit}.`);
+  return 0;
+}
+
 /** The `User` this client resolves to, or undefined (with a warning) when the hub will not say. */
 async function whoAmI(client: ArmatureClient, io: Io): Promise<string | undefined> {
   try {
@@ -193,16 +332,18 @@ async function whoAmI(client: ArmatureClient, io: Io): Promise<string | undefine
   }
 }
 
-async function readPolicy(path: string | undefined, io: Io): Promise<Policy> {
-  if (!path) return EMPTY_POLICY;
+async function readJson(path: string, io: Io): Promise<unknown> {
   const text = await (io.readFile ?? ((p) => readFile(p, 'utf8')))(path);
-  let json: unknown;
   try {
-    json = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     throw new PolicyError(`${path} is not JSON.`);
   }
-  const parsed = parsePolicy(json);
+}
+
+async function readPolicy(path: string | undefined, io: Io): Promise<Policy> {
+  if (!path) return EMPTY_POLICY;
+  const parsed = parsePolicy(await readJson(path, io));
   for (const warning of parsed.warnings) io.stderr(warning);
   return parsed.policy;
 }
@@ -240,7 +381,8 @@ class UsageError extends Error {}
 
 function describe(err: unknown): string {
   if (err instanceof UsageError) return `${err.message}\n\n${USAGE}`;
-  if (err instanceof PolicyError) return err.message;
+  if (err instanceof PolicyError || err instanceof KeepError || err instanceof RequirementError) return err.message;
+  if (err instanceof HubError && err.status === 412) return 'The branch moved while Lint was reading it; nothing was written. Run the command again.';
   if (err instanceof HubError) return `The hub answered ${err.status} ${err.code}: ${err.message}`;
   if (err instanceof Error && 'code' in err && String(err.code).startsWith('ERR_PARSE_ARGS')) return `${err.message}\n\n${USAGE}`;
   if (err instanceof Error && /fetch failed|ECONNREFUSED/.test(`${err.message} ${String((err as { cause?: unknown }).cause ?? '')}`)) {
