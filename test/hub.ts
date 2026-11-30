@@ -45,6 +45,10 @@ export function fakeHub(options: FakeHubOptions) {
     workspaces: [] as WorkspaceRecord[],
     /** Documents the export carries beside the canned module and objective, at every commit: a finding, its author. */
     documents: [] as Doc[],
+    /** The agents `GET /users?kind=agent` lists. */
+    agents: [{ '@id': 'User/lint-service', '@type': 'User', displayName: 'Lint', externalId: 'agent:lint/service' }] as Doc[],
+    /** Every `POST /documents` the hub took, with the commit it made. */
+    writes: [] as Array<{ branch: string; message: string; documents: Doc[]; ifMatch?: string; commit: string }>,
     /** Requests that fail as if the hub were down, before any is answered. */
     down: 0,
     /** Answers to give instead, once each, to the next request for a path (`/export`, ...) whose query holds `query`. */
@@ -158,6 +162,38 @@ export function fakeHub(options: FakeHubOptions) {
           200,
           state.branches.get('main')
         );
+      }
+      if (path === '/users' && query.kind === 'agent') return ok(state.agents);
+      if (path === '/documents' && method === 'POST') {
+        // A batch: one commit on the branch; If-Match must name its head (412 otherwise). A finding is minted an id
+        // and joins the export; a requirement's id is its key, and it replaces the one with the same key.
+        const branch = query.branch ?? 'main';
+        const head = state.branches.get(branch);
+        if (!head) return fail(404, 'unknown_branch');
+        const ifMatch = new Headers(init?.headers).get('if-match')?.replace(/"/g, '');
+        if (ifMatch && ifMatch !== head) return fail(412, 'stale');
+        const body = JSON.parse(String(init?.body)) as { message: string; documents: Doc[] };
+        const commit = `c-${branch}-w${state.writes.length + 1}`;
+        const ids: string[] = [];
+        for (const d of body.documents) {
+          if (d['@type'] === 'CheckRequirement') {
+            const r = d as unknown as Requirement;
+            const id = `CheckRequirement/${r.check.replace('/', '-')}-${r.branch ?? 'main'}${r.fromPrefix ? `-${r.fromPrefix}` : ''}`;
+            state.requirements = state.requirements.filter((x) => x['@id'] !== id);
+            state.requirements.push({ ...r, '@id': id, paramsHash: `sha256:${JSON.stringify(r.params)}` });
+            ids.push(id);
+          } else {
+            const id = `${d['@type']}/k${state.writes.length + 1}`;
+            // The pipeline fills createdBy from the resolved identity, as the real hub's does.
+            state.documents.push({ ...d, '@id': id, ...(me ? { createdBy: me } : {}) });
+            ids.push(id);
+          }
+        }
+        state.writes.push({ branch, message: body.message, documents: body.documents, ...(ifMatch ? { ifMatch } : {}), commit });
+        state.branches.set(branch, commit);
+        state.known.add(commit);
+        state.events.push({ type: 'commit', branch, commit });
+        return ok({ commit, ids }, 201, commit);
       }
       if (path === '/checks/requirements') {
         const target = query.target ?? 'main';
