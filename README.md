@@ -2,7 +2,7 @@
 
 Soft design rules for a learning design kept in an [Armature](https://github.com/mossglenn/armature) hub: objectives no item assesses, items below their objective's Bloom's level, formative checks placed before the teaching, AI-drafted records no person has reviewed. Lint reads the hub at one commit through `/api/v1` and says what each rule flags. It is a client of the hub like any other tool. It never touches the store and runs no code inside the hub.
 
-**Status: L2** (2026-11-25). The rule engine (`@armature/lint`, ten rules); a command line that runs it once against any hub and ref (L1, 2026-11-22); and `watch` beside a desktop hub and `serve` beside a remote, posting check runs that a push or a merge can require (Armature's ADR-0070). Next: L3, layering several requirements' policies, keeping a hit as a finding, and writing requirements from the command line. The plan, with every decision and its reason, is [docs/plan.md](docs/plan.md); the whole design is Armature's [docs/lint-plan.md](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md).
+**Status: L3** (2026-11-30). The rule engine (`@armature/lint`, ten rules); a command line that runs it once against any hub and ref (L1, 2026-11-22); `watch` beside a desktop hub and `serve` beside a remote, posting check runs that a push or a merge can require (Armature's ADR-0070; L2, 2026-11-25); and keeping a hit as a finding, dismissing one with a reason, and writing and reading requirements from the command line (L3). The plan, with every decision and its reason, is [docs/plan.md](docs/plan.md); the whole design is Armature's [docs/lint-plan.md](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md).
 
 ## Running it
 
@@ -79,16 +79,54 @@ ARMATURE_HUB_URL=https://api.example.edu ARMATURE_TOKEN=<the service's token> no
 Setting it up, once, by an administrator or a maintainer of `main`:
 
 1. **Register the agent** it reports as: `POST /api/v1/users` with `{ "message": "…", "user": { "displayName": "Lint", "externalId": "agent:lint/service" } }`. Under `oidc` the agent is `agent:<client id>` of the service's credential.
-2. **Write the requirement** on `main`, naming that agent as `reporter`:
-
-   ```json
-   { "@type": "CheckRequirement", "check": "lint/team", "reporter": "User/<the agent's id>",
-     "level": "Required", "locked": false, "status": "Active",
-     "params": { "rules": { "coverage.uncovered": { "merge": "require" } } },
-     "rationale": "No objective reaches main unassessed" }
-   ```
+2. **Write the requirement** on `main`, naming that agent as `reporter` (below, "Requirements").
 
 `serve` answers only requirements whose check is `lint` or under `lint/` and whose `reporter` is itself; a run by anyone else counts toward nothing. It reads them again when the feed says one changed, checks every head again after the hub restarts, and waits for a hub that goes away. Under `oidc` the token is static for now, renewed by the operator.
+
+## Keeping a hit, and dismissing one
+
+A hit is not part of the design record until a person keeps it. `keep` names the hit by its rule and record, as `run --verbose` prints them, lints the branch's head again to find it, and writes one `DesignFinding` as you:
+
+```sh
+node dist/armature-lint.mjs keep --rule coverage.uncovered --subject LearningObjective/describe-model-training --branch amos_unit-3
+node dist/armature-lint.mjs keep --rule coverage.uncovered --subject LearningObjective/describe-model-training --branch amos_unit-3 \
+  --dismiss "Assessed by the capstone project, outside the item bank."
+```
+
+The first writes an Open finding; the second a Dismissed one, with your reason. Add `--context Module/<id>` when the subject has hits in several modules, `--fragment <id>` for one part of an item, `--base <branch>` for `coverage.regressed`. The finding names the rule (an external reference `armature/lint:<rule>`), the record (`subject`), the module (`regarding`), the part, and the commit it was judged at (`asOf`). It is written against the commit Lint just read, so a branch that moves in between writes nothing; run it again. A hit that already has an Open or Dismissed finding is refused, and the finding named. Exit status: **0** written, **1** refused, **2** could not run.
+
+**A dismissal lowers its hit to `inform`** wherever Lint runs (`run`, `watch`, `serve`), and the hit says which finding dismissed it. It counts only when a person wrote it, not an agent, and only for that rule, record, part and module: dismissing an objective's coverage in one module leaves it standing in another. **Under a locked requirement a dismissal is shown but not honored**: only an administrator passes a locked requirement, by an override at the merge.
+
+## Requirements
+
+What a merge requires is a `CheckRequirement` on `main`, written by a maintainer of the branch it binds (an administrator for a locked one). Lint writes its own with your credential:
+
+```sh
+node dist/armature-lint.mjs requirement set --check lint/team --level Required --policy team.json \
+  --rationale "No objective reaches main unassessed"
+node dist/armature-lint.mjs requirement set --check lint/floor --level Required --locked --policy floor.json --rationale "…"
+node dist/armature-lint.mjs requirement revoke --check lint/team --rationale "Replaced by lint/floor"
+```
+
+`--policy` is a policy file (below), checked before it is sent; `--reporter` is the agent whose runs count, `agent:lint/service` by default; `--branch` the merge target (`main` when absent) and `--from-prefix` the sources it binds (every source when absent). Writing the same check, branch and prefix again replaces the requirement; revoking keeps it on the record with your reason. Lint writes only checks named `lint` or `lint/…`, and only on a remote: your own requirements on the desktop are the program's Settings to write.
+
+Each requirement is its own check run, and the gate needs every Required one to pass; Lint never folds one requirement's policy into another's. `requirements` shows what they add up to for a merge:
+
+```sh
+node dist/armature-lint.mjs requirements --target main --from amos_unit-3
+```
+
+```
+  lint/team                Required  CheckRequirement/2e51…
+  lint/floor               Required, locked, dismissals not honored  CheckRequirement/c943…
+
+Rule                               lint/team   lint/floor  Gate
+coverage.uncovered                 require     warn        require (lint/team)
+alignment.bloom-gap                warn        require     require (lint/floor)
+...
+```
+
+The gate column is the strictest action among the Required requirements; Advisory ones never refuse. Against a desktop hub it lists your personal requirements beside the remote's, which gate a push (`--event push`); `--json` gives the same as data.
 
 ## Policy
 
@@ -101,7 +139,7 @@ Each rule has an action at each event: `off`, `inform`, `warn` or `require`. Wit
     "orphan.unreferenced": "off" } }
 ```
 
-One action applies at every event; an object names some events and keeps the defaults for the rest. The result fails when any hit resolves to `require`. The same object is what a required check's `params` will carry on a hub (L3), so a policy written here moves there unchanged.
+One action applies at every event; an object names some events and keeps the defaults for the rest. The result fails when any hit resolves to `require`. The same object is what a requirement's `params` carry on a hub, so a policy written here moves there unchanged with `requirement set`.
 
 ## The rules
 
@@ -118,7 +156,7 @@ One action applies at every event; an object names some events and keeps the def
 | `review.agent-unattested` | A record an agent created with no current affirmation by a person |
 | `orphan.unreferenced` | An artifact nothing references |
 
-Lint reports records, never people: no rule or output groups hits by author (Armature's ADR-0021). A hit becomes part of the design record only when a person keeps it as a finding (L3).
+Lint reports records, never people: no rule or output groups hits by author (Armature's ADR-0021). A hit becomes part of the design record only when a person keeps it as a finding (`keep`).
 
 ## Development
 

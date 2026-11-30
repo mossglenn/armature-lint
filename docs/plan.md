@@ -1,6 +1,6 @@
 # Lint: plan
 
-*Status: L1 built 2026-11-22, L2 2026-11-25, not yet released. The whole design (why Lint lives outside the hub, the hub's checks, the gate, the local runner, the catalog, the build order) is Armature's [`docs/lint-plan.md`](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md), with ADR-0070 behind it. This file holds what is Lint's alone: the decisions taken in this repository, the choices made while building, and where each step stands.*
+*Status: L1 built 2026-11-22, L2 2026-11-25, L3 2026-11-30, not yet released. The whole design (why Lint lives outside the hub, the hub's checks, the gate, the local runner, the catalog, the build order) is Armature's [`docs/lint-plan.md`](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md), with ADR-0070 behind it. This file holds what is Lint's alone: the decisions taken in this repository, the choices made while building, and where each step stands.*
 
 ## 1. Where it stands
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | **L1** | `@armature/lint` (the engine, ten rules), `armature-lint run` and `rules`, policy from a local file | Built 2026-11-22 |
 | **L2** | `armature-lint watch` against a workspace hub; `armature-lint serve` against a remote, posting runs as the agent its requirements name (`agent:lint/service` by convention) | Built 2026-11-25; the program's Tools list that starts `watch` is Armature's step P1 |
-| L3 | Layering over requirement `params`, `keep` (a hit as a `DesignFinding`), suppression by a Dismissed finding, `requirement set` | Not started |
+| **L3** | `keep` (a hit as a `DesignFinding`), suppression by a Dismissed finding, `requirement set` and `revoke`, and `requirements`, the read that replaces layering (§2, decision 8) | Built 2026-11-30; a small interface for policy and triage waits until the command line proves not enough |
 | Later | The three prerequisite rules, when the hub's path read exists (Armature's SESSION.md item 18) | Waiting |
 
 ## 2. Decisions taken (Amos)
@@ -25,6 +25,13 @@ On 2026-11-25, for L2:
 5. **A static token for `serve` under `oidc`:** `ARMATURE_TOKEN`, renewed by the operator. The client credentials grant (the viewer's `viewerToken.ts`, with its rule that a secret travels only over `https`) comes when the service is first deployed on an instance under `oidc`.
 6. **No `detailsUrl` pages yet.** A run carries its summary and counts; `armature-lint run --ref <commit>` reproduces its detail exactly, since a run is recomputable. Pages come when someone reads runs on a remote.
 7. **A sweep, not a stored cursor.** On start, after `hub.started`, and when the hub cannot resume from a cursor, the loop checks every head again, skipping a head that already holds its own run under the same check and hash. No state file.
+
+On 2026-11-30, for L3, each as recommended:
+
+8. **Each requirement stands alone; no layering into one run.** The hub's merge gate judges every applicable Required requirement by itself, by a run under that requirement's own `paramsHash` (ADR-0070 decision 6). A run made from several requirements' `params` would depend on settings outside its hash, so a changed locked requirement would leave the branch requirement's old run satisfying the gate, and the sweep's rule of skipping a head already checked under the hash would no longer be safe. A locked floor is enforced anyway, by its own run; a branch cannot loosen it. What the plan called `effective()` (Armature's lint plan §12) is a read instead: `armature-lint requirements` lists, for a merge or a push, each Lint requirement that applies, each rule's action under each, and the strictest among the Required ones.
+9. **A dismissal is not honored under a locked requirement.** A hit with a standing Dismissed finding counts as `inform` under an unlocked requirement, a personal one and a local run. Under a locked one the dismissal is shown and the hit keeps its action, since only an administrator passes a locked requirement, by an override at the merge (ADR-0070 decision 6); otherwise a branch owner could pass an administrator's floor by dismissing on their own branch. A dismissal counts only when a person wrote it, never an agent.
+10. **A dismissal answers a hit by its rule, subject, part and module.** The finding's `ExternalRef` is `armature/lint:<rule>`, its `subject` holds the hit's subject, its `fragmentId` is the hit's, and its `regarding` is the hit's context (the module, for the coverage, triangle and order rules), so a dismissal in one module leaves the same objective's hit in another standing.
+11. **`keep` names a hit by rule and record**, as `run --verbose` prints them, rather than walking the hits interactively: it scripts and tests plainly, and a triage interface can come later on the same pieces.
 
 ## 3. Choices made in building, open to overrule
 
@@ -54,6 +61,17 @@ In L2 (`follow.ts`, `modes.ts`, `report.ts`; the reasons are at the top of each)
 - **An `error` run only for what would fail the same way again.** A requirement whose `params` are not a Lint policy, or a read the hub refuses with a 4xx (a 403 for a branch this identity may not read), gets an `error` run saying so, which the gate reads as not satisfied. A hub down or failing (no answer, a 5xx) gets no run: the loop retries the same commit, since an `error` run would stand at that head as a failed check and the sweep would skip it. The same for the merge target's coverage: a target the hub does not hold leaves `coverage.regressed` not run, a failing read is retried rather than taken as nothing regressed. A commit the hub no longer holds is skipped.
 - **`watch` ends when its standard input closes** (unless that is a terminal), as the Tools list stops what it started; `serve` ignores its standard input, which a container gives as already closed. Both end on SIGINT and SIGTERM.
 - **The seed test reads at the seed's last commit,** the newest on `main` whose message starts "Seed demo data:", since the contract test of `serve` writes to `main` and may run beside it.
+
+In L3 (`findings.ts`, `keep.ts`, `requirements.ts`; the reasons are at the top of each):
+
+- **Suppression is in the engine, from the export.** The export already carries every `DesignFinding` and the users its records name, so `run`, `watch` and `serve` all honor a dismissal with no new read. A dismissed hit names its finding, honored or not, in the printed result and the JSON.
+- **A person's act is a finding whose `createdBy` is a registered `User` that is not an agent.** A finding with no author (written outside the API) does not count either. When several dismissals answer one hit, the first by id stands, so the answer does not depend on the export's order.
+- **A run says how many hits a dismissal lowered**, `dismissed` in its `counts`, and how many a locked requirement set aside, `dismissalsNotHonored`, each only when not zero. Whether a requirement is locked is not in its `paramsHash`, so these are how a sweep tells a run made under the other setting: a requirement locked (or unlocked) with the same `params` gets a new run at the same head, which the gate reads as the newest.
+- **`keep` lints the branch's head again with the one rule, and writes against that commit** (`If-Match`), so a finding is never about a state other than the one that showed the hit; a branch that moved is 412 and nothing is written. Without `--context` or `--fragment` it takes the subject's one hit and refuses when there are several, naming them. A hit with an Open or Dismissed finding is refused, naming it; an Addressed one does not stand in the way, since the hit came back.
+- **What `keep` writes:** `finding` is the hit's message, `label` "Lint <rule>: <the subject's label>", `asOf` the commit linted, `status` Open or, with `--dismiss <reason>`, Dismissed with the reason as `resolutionRationale`. The commit message says Keep or Dismiss, the rule and the records by label.
+- **`requirement set` writes only Lint's checks and only on a remote.** A check not named `lint` or `lint/…` is refused, the `params` are read as a policy before they are sent (unknown rules a warning, as for `--policy`), `--reporter` takes an agent's `externalId` (`agent:lint/service` by default) or `User/<id>`, and `--level` and `--rationale` are required, since every change to what a merge requires carries its reason. Against a workspace hub it refuses: a person's own requirements are the desktop program's Settings to write (ADR-0070 decision 8). The hub authorizes the write (403 `forbidden` for a person who may not).
+- **`requirement revoke` names a requirement by check, branch and source prefix**, the three its key is made from, and writes it back whole with `status: Revoked` and the reason; it never deletes.
+- **The gate column of `requirements` counts Required requirements only**, Advisory ones never refusing; a requirement whose `params` are not a policy shows `error` in its column, as its run would be.
 
 ## 4. The rules
 
@@ -91,8 +109,19 @@ Armature's lint plan §15 gives L2 two exits: a commit on the desktop shows a li
 - **The push gate:** with `checks.json` requiring `coverage.uncovered` at a push, `lint/personal` failed (3 required) and the push was 422 `checks_failed`. With the file changed to `warn`, the push was 409 `checks_pending` at once (the choice in §3 that this found: before it, the push stayed pending until the next commit) and, 12 s later, 200 with `lint/personal` passing. Against a workspace hub at revision 2026-11-25, rehearsed later that day: no line and no run during 12 quiet seconds, and after a hand edit of the file a run under the new hash 8.5 s later (told at the feed's next answer) and the push 200; the program's own save, which wakes the feed at once, is held by Armature's `core.test.ts`.
 - **`serve`, a commit on a bound branch:** its run, by the requirement's agent under the hub's hash, within 5 s, asserted by `test/serve.contract.test.ts` in CI as well. A restart of the hub is tested against the fake hub (`hub.started`, then a sweep that finds a head moved while the hub was down), since the contract test cannot restart the hub it is given.
 
-## 7. Verification
+## 7. L3, rehearsed
+
+Against a hub built from Armature's `main` (`ffbd17f`, revision 2026-11-25) on port 3198 over a fresh main seed, as `demo-designer@example.edu`, on a branch `l3-rehearsal` from `main`:
+
+- **`run`** with `coverage.uncovered` required at a merge: FAIL, 3 required.
+- **`keep --dismiss`** on Describe Model Training wrote one `DesignFinding` as the designer (`createdBy` filled by the hub, `asOf` the commit linted, `regarding` the module, the `ExternalRef` kept); a second `keep` of the same hit was refused, naming it. **`run`** again: 2 required, the dismissed hit for information, naming its finding.
+- **`requirement set`** wrote `lint/team` (Required) and `lint/floor` (Required, locked) on `main`; the reviewer, who holds no grant, was refused by the hub (403 `forbidden`). **`requirements --from l3-rehearsal`** showed both, `lint/floor`'s dismissals not honored, and the gate's strictest per rule. **`requirement revoke`** revoked both, kept on the record.
+- With the hub's tests and the reviewed seed snapshot: 94 tests pass against it, the snapshot unchanged (the seed holds no Lint finding).
+
+## 8. Verification
 
 `pnpm test` runs a failing and a passing case for each rule over hand-built snapshots (`test/fixtures.ts`), the engine and the policy, and the command line against a fake hub that records what it was asked (every read after the export names the export's commit). With `ARMATURE_HUB_URL` set, `test/seed.test.ts` runs against a real hub as well: CI's `contract` job seeds Armature's main seed at the commit `package.json` pins and starts its hub, as `armature-mcp`'s CI does with the ICICLE seed.
 
 Since L2, `test/follow.test.ts` drives `watch` and `serve` against a hub that remembers (`test/hub.ts`: branches, the feed and its cursor, runs, requirements, workspaces, personal requirements), with the feed's held request running a test's next step: which branches and check names, the settle, a restart, a lost cursor, a changed requirement, an unreachable hub and the doubling wait, a head already checked, a personal requirement changed without a commit, the local policy, the signal, each role refused. `test/serve.contract.test.ts` runs `serve` against the real hub; it registers `agent:lint/contract` and an Advisory requirement bound by `fromPrefix` to the branch `lint-contract` alone, reused on every run, so a local database grows by two commits a run and CI's is fresh. The workspace side has no contract test (it would need a workspace hub cloned in CI); §6's rehearsal stands for it until the program's Tools list is rehearsed with it.
+
+Since L3, `test/findings.test.ts` holds suppression on hand-built snapshots: the one hit a dismissal answers lowered and the other module's not, not honored when the caller says so, an agent's or an authorless finding not counted, Open and Addressed not counted, each part of the match (rule, `ExternalRef` system, subject, part, module) and the first by id. `test/keep.test.ts` and `test/requirements.test.ts` drive `keep`, `requirements`, `requirement set` and `revoke` against the hub that remembers, which now takes a batch write with `If-Match` (a commit landing between the read and the write is 412, nothing written); `test/follow.test.ts` has `serve` honoring a dismissal under an unlocked requirement, not under a locked one, and checking the head again when the lock changes with the same `params`. §7's rehearsal stands for the real hub until a contract test writes a finding.
