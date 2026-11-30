@@ -86,7 +86,7 @@ describe('armature-lint requirements', () => {
 });
 
 describe('armature-lint requirement set and revoke', () => {
-  const policy = JSON.stringify({ rules: { 'coverage.uncovered': { merge: 'require' }, 'prereq.cycle': 'warn' } });
+  const policy = JSON.stringify({ rules: { 'coverage.uncovered': { merge: 'require' }, 'structure.spof': 'warn' } });
 
   it('writes a Lint requirement on main as the caller, naming the registered agent, and replaces it when written again', async () => {
     const { hub, io, out, err } = setup('remote', { 'team.json': policy });
@@ -106,7 +106,7 @@ describe('armature-lint requirement set and revoke', () => {
       },
     ]);
     // The policy's warnings are said; the params are written as given.
-    expect(err).toEqual(['The policy names "prereq.cycle", which this version of Lint does not know; it is ignored.']);
+    expect(err).toEqual(['The policy names "structure.spof", which this version of Lint does not know; it is ignored.']);
     expect(out[0]).toBe('Wrote CheckRequirement/lint-team-main on main: lint/team, Required, merges into main; commit c-main-w1.');
     expect(await main([...args.slice(0, 5), 'Advisory', ...args.slice(6)], io)).toBe(0);
     expect(hub.state.requirements.map((r) => [r['@id'], r.level])).toEqual([['CheckRequirement/lint-team-main', 'Advisory']]);

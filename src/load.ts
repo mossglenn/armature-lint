@@ -7,12 +7,20 @@
  * Reads: `GET /export?profile=full` (every document, and the users its records
  * name), `GET /intelligence/coverage` (every module), `GET
  * /intelligence/alignment`, `GET /intelligence/module-content/:id` per module,
- * and `GET /intelligence/attestations/:type/:id` for each record an agent
- * created. With a base, the coverage read again at the base.
+ * `GET /intelligence/attestations/:type/:id` for each record an agent
+ * created, and `GET /intelligence/paths` from every objective through its
+ * prerequisites (Armature's ADR-0074, for the `prereq.*` rules). With a base,
+ * the coverage read again at the base.
+ *
+ * A hub without the path read (older than Armature's revision 2026-11-30)
+ * answers it 404, and one may refuse the walk as too large (422
+ * `path_too_large`): either leaves the prerequisite rules not run, saying why,
+ * and every other rule runs as before (decided 2026-11-30).
  */
-import type { ArmatureClient, AtRef } from '@armature/client';
+import { HubError, type ArmatureClient, type AtRef, type PathsReport } from '@armature/client';
 import type { ClassName } from '@armature/types';
 import { isA } from './graph.js';
+import { PREREQUISITE_PATH } from './rules/prereq.js';
 import type { Doc, Snapshot } from './types.js';
 
 export interface LoadOptions {
@@ -42,12 +50,13 @@ export async function loadSnapshot(client: ArmatureClient, options: LoadOptions 
   const modules = documents.filter((d) => d['@type'] === 'Module').map((d) => d['@id']);
   const limit = options.concurrency ?? 8;
 
-  const [coverage, alignment, content, attestations, base] = await Promise.all([
+  const [coverage, alignment, content, attestations, base, prerequisites] = await Promise.all([
     client.intelligence.courseCoverage(pin).then((r) => r.data),
     client.intelligence.alignment(pin).then((r) => r.data),
     mapLimit(modules, limit, async (id) => [id, (await client.intelligence.moduleContent(id, pin)).data] as const),
     mapLimit(byAgent, limit, async (d) => [d['@id'], (await client.intelligence.attestations(d['@type'] as ClassName, d['@id'], pin)).data] as const),
     options.base ? loadBase(client, options.base) : undefined,
+    loadPrerequisites(client, pin),
   ]);
 
   return {
@@ -59,7 +68,23 @@ export async function loadSnapshot(client: ArmatureClient, options: LoadOptions 
     content: Object.fromEntries(content),
     attestations: Object.fromEntries(attestations),
     ...(base ? { base } : {}),
+    ...('report' in prerequisites ? { prerequisites: prerequisites.report } : { prerequisitesUnavailable: prerequisites.unavailable }),
   };
+}
+
+/** The walk from every objective through its prerequisites, or why the hub would not give it. */
+async function loadPrerequisites(client: ArmatureClient, at: AtRef): Promise<{ report: PathsReport } | { unavailable: string }> {
+  try {
+    return { report: (await client.intelligence.paths('LearningObjective', PREREQUISITE_PATH, at)).data };
+  } catch (err) {
+    if (err instanceof HubError && err.status === 404) {
+      return { unavailable: "the hub has no path read (Armature's revision 2026-11-30); update it to run the prerequisite rules" };
+    }
+    if (err instanceof HubError && err.status === 422 && err.code === 'path_too_large') {
+      return { unavailable: `the hub refused the prerequisite walk as too large (${err.message})` };
+    }
+    throw err;
+  }
 }
 
 /**

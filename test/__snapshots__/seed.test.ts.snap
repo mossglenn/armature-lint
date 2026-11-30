@@ -34,8 +34,10 @@ exports[`the main seed > says, as a merge, only what the seed leaves open on pur
     "inform alignment.triangle-incomplete LearningObjective/write-effective-prompts in Module/ai-in-learning-design",
     "inform alignment.triangle-incomplete LearningObjective/distinguish-bias-types in Module/risks-and-ethics",
     "inform alignment.triangle-incomplete LearningObjective/evaluate-appropriate-use in Module/risks-and-ethics",
+    "inform prereq.assessed-before-taught PrerequisiteRecord/fc6168b2e790567ac149b11513fc9c7959e06b4cc0f449880a16629fc8de6009 in Module/ai-in-learning-design",
+    "inform prereq.assessed-before-taught PrerequisiteRecord/fc6168b2e790567ac149b11513fc9c7959e06b4cc0f449880a16629fc8de6009 in Module/risks-and-ethics",
   ],
-  "summary": "8 warnings, 7 for information",
+  "summary": "8 warnings, 9 for information",
 }
 `;
 
@@ -57,7 +59,9 @@ exports[`the main seed > says, as a push, only what the seed leaves open on purp
     "inform alignment.triangle-incomplete LearningObjective/write-effective-prompts in Module/ai-in-learning-design",
     "inform alignment.triangle-incomplete LearningObjective/distinguish-bias-types in Module/risks-and-ethics",
     "inform alignment.triangle-incomplete LearningObjective/evaluate-appropriate-use in Module/risks-and-ethics",
+    "inform prereq.assessed-before-taught PrerequisiteRecord/fc6168b2e790567ac149b11513fc9c7959e06b4cc0f449880a16629fc8de6009 in Module/ai-in-learning-design",
+    "inform prereq.assessed-before-taught PrerequisiteRecord/fc6168b2e790567ac149b11513fc9c7959e06b4cc0f449880a16629fc8de6009 in Module/risks-and-ethics",
   ],
-  "summary": "8 warnings, 7 for information",
+  "summary": "8 warnings, 9 for information",
 }
 `;

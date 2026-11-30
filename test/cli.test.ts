@@ -77,6 +77,28 @@ describe('armature-lint run', () => {
     expect(text).toMatch(/pass: .*1 warning/);
   });
 
+  it('asks for the prerequisite walk at the same commit, and says why the rules did not run on a hub without it', async () => {
+    const hub = fakeHub();
+    const t = io(hub.fetch);
+    expect(await main(['run', '--event', 'merge'], t.io)).toBe(0);
+    expect(hub.asked.find((a) => a.path === '/api/v1/intelligence/paths')?.query).toEqual({
+      from: 'LearningObjective',
+      path: '(<PrerequisiteRecord.objective >prerequisite){1,10}',
+      ref: COMMIT,
+    });
+    expect(t.out.join('\n')).toContain("Not run: prereq.cycle (the hub has no path read (Armature's revision 2026-11-30); update it to run the prerequisite rules)");
+  });
+
+  it('runs the prerequisite rules on the walk the hub gives', async () => {
+    const record = 'PrerequisiteRecord/x';
+    const pre = 'LearningObjective/causes';
+    const walk = { from: [OBJ], path: '', paths: [{ nodes: [OBJ, record, pre, 'PrerequisiteRecord/y', OBJ], cycle: true }], nodes: {} };
+    const t = io(fakeHub({ '/api/v1/intelligence/paths': walk }).fetch);
+    expect(await main(['run', '--json'], t.io)).toBe(0);
+    const result = JSON.parse(t.out[0]!);
+    expect(result.hits.filter((h: { rule: string }) => h.rule === 'prereq.cycle')).toMatchObject([{ action: 'warn', subject: pre }]);
+  });
+
   it('exits 1 when a policy makes a hit required', async () => {
     const t = io(fakeHub().fetch, { 'policy.json': JSON.stringify({ rules: { 'coverage.uncovered': 'require' } }) });
     expect(await main(['run', '--policy', 'policy.json'], t.io)).toBe(1);
@@ -121,11 +143,12 @@ describe('armature-lint run', () => {
 });
 
 describe('armature-lint rules', () => {
-  it('lists the ten rules with their defaults', async () => {
+  it('lists the thirteen rules with their defaults', async () => {
     const t = io();
     expect(await main(['rules', '--json'], t.io)).toBe(0);
     const rules = JSON.parse(t.out[0]!);
-    expect(rules).toHaveLength(10);
+    expect(rules).toHaveLength(13);
     expect(rules.find((r: { id: string }) => r.id === 'coverage.regressed')).toMatchObject({ needs: 'base', defaults: { commit: 'off', push: 'warn', merge: 'warn' } });
+    expect(rules.find((r: { id: string }) => r.id === 'prereq.cycle')).toMatchObject({ needs: 'prerequisites', defaults: { commit: 'warn', push: 'warn', merge: 'warn' } });
   });
 });
