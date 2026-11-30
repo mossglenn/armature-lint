@@ -32,6 +32,15 @@
  * - The same for the merge target's coverage: a target the hub does not hold
  *   leaves `coverage.regressed` not run, which the run's rules say; a failing
  *   hub is retried, never taken as "nothing regressed".
+ * - A run's `counts` carry, beside the three actions, `dismissed` (hits a
+ *   dismissal lowered) and `dismissalsNotHonored` (hits whose dismissal a
+ *   locked requirement set aside), each only when not zero (L3). Whether a
+ *   requirement is locked is not in its `paramsHash`, so these counts are how a
+ *   sweep tells a run made under the other setting: a requirement made locked
+ *   (or unlocked) with the same `params` would otherwise keep a run whose
+ *   dismissals it no longer allows (or a failure they would now lower). Such a
+ *   run is not taken as already posted, and the newer run is the one the gate
+ *   reads.
  */
 import { HubError, type ArmatureClient, type CheckRun } from '@armature/client';
 import { lint } from './engine.js';
@@ -50,6 +59,8 @@ export interface Job {
   paramsHash?: string;
   /** The merge target, for `coverage.regressed`. */
   base?: string;
+  /** Whether a standing dismissal lowers a hit (`engine.ts`): not under a locked requirement. True when absent. */
+  honorDismissed?: boolean;
   /** A local run that previews a requirement the remote enforces (`watch`); its summary says so. */
   preview?: boolean;
   /** The `CheckRequirement` this job answers, for the log. */
@@ -79,7 +90,11 @@ export async function reportOn(
   for (const job of jobs) if (!unique.has(keyOf(job.check, job.paramsHash))) unique.set(keyOf(job.check, job.paramsHash), job);
   if (options.me && unique.size) {
     const held = (await client.checks.runs({ commit: at.commit, branch: at.branch })).data;
-    for (const run of held) if (run.reporter === options.me && run.commit === at.commit) unique.delete(keyOf(run.check, run.paramsHash));
+    for (const run of held) {
+      if (run.reporter !== options.me || run.commit !== at.commit) continue;
+      const job = unique.get(keyOf(run.check, run.paramsHash));
+      if (job && madeAlike(run, job)) unique.delete(keyOf(run.check, run.paramsHash));
+    }
   }
   const todo = [...unique.values()];
   if (!todo.length) return [];
@@ -124,7 +139,7 @@ export async function reportOn(
     }
     const base = job.base === undefined ? undefined : bases.get(job.base);
     const { base: _none, ...withoutBase } = snapshot;
-    const result = lint(base ? { ...withoutBase, base } : withoutBase, { event: job.event, policy });
+    const result = lint(base ? { ...withoutBase, base } : withoutBase, { event: job.event, policy, honorDismissed: job.honorDismissed ?? true });
     runs.push(
       await post(
         client,
@@ -133,13 +148,27 @@ export async function reportOn(
         {
           conclusion: result.conclusion,
           summary: job.preview ? `Preview of the remote's ${job.check}: ${result.summary}` : result.summary,
-          counts: result.counts,
+          counts: {
+            ...result.counts,
+            ...(result.dismissed.honored ? { dismissed: result.dismissed.honored } : {}),
+            ...(result.dismissed.notHonored ? { dismissalsNotHonored: result.dismissed.notHonored } : {}),
+          },
         },
         options
       )
     );
   }
   return runs;
+}
+
+/**
+ * Whether a run already posted answers a job as it stands: made with dismissals honored or not as the job asks. A
+ * run that lowered a hit by a dismissal does not answer a locked job; one that set a dismissal aside does not answer
+ * an unlocked one. A run with no dismissal in it answers either.
+ */
+function madeAlike(run: CheckRun, job: Job): boolean {
+  const honor = job.honorDismissed ?? true;
+  return honor ? !run.counts?.dismissalsNotHonored : !run.counts?.dismissed;
 }
 
 /** An answer the hub would give again: a 4xx. A network failure or a 5xx is the hub down or failing, worth trying again. */

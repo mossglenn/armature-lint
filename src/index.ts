@@ -6,6 +6,7 @@
  */
 export { lint, summarize, type LintOptions } from './engine.js';
 export { follow, type FollowOptions } from './follow.js';
+export { answers, byPerson, dismissalOf, FINDING_REF_PREFIX, findingRef, findingsAbout, rulesNamedBy } from './findings.js';
 export { formatResult } from './format.js';
 export { loadBase, loadSnapshot, type LoadOptions } from './load.js';
 export { bindsMergeFrom, remoteMode, workspaceMode, type Mode } from './modes.js';

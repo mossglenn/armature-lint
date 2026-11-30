@@ -31,6 +31,10 @@
  *   into its parent, as a `merge`, under the remote's check name and hash and
  *   labelled a preview, unless a personal requirement has the same check name.
  *   The workspace hub never enforces these; the remote alone does.
+ *
+ * In either mode a job under a locked requirement does not honor dismissals
+ * (L3; docs/plan.md §2): only an administrator passes a locked requirement, by
+ * an override at the merge, so a dismissal written on the branch cannot.
  */
 import type { ArmatureClient, RequirementsResult } from '@armature/client';
 import type { Policy } from './policy.js';
@@ -73,7 +77,7 @@ export function remoteMode(client: ArmatureClient, me: string | undefined): Mode
     async jobs(branch) {
       return requirements
         .filter((r) => bindsMergeFrom(r, branch))
-        .map((r) => ({ check: r.check, event: 'merge' as const, params: r.params, paramsHash: r.paramsHash, base: r.branch ?? 'main', requirement: r['@id'] }));
+        .map((r) => ({ check: r.check, event: 'merge' as const, params: r.params, paramsHash: r.paramsHash, base: r.branch ?? 'main', honorDismissed: !r.locked, requirement: r['@id'] }));
     },
   };
 }
@@ -97,7 +101,7 @@ export function workspaceMode(client: ArmatureClient, localPolicy: Policy): Mode
       const mirrored = (await client.checks.requirements({ target: parent, from: branch })).data.requirements;
       for (const r of mirrored) {
         if (!isLintCheck(r.check) || r.status !== 'Active' || personal.some((p) => p.check === r.check)) continue;
-        jobs.push({ check: r.check, event: 'merge', params: r.params, paramsHash: r.paramsHash, base: parent, preview: true, requirement: r['@id'] });
+        jobs.push({ check: r.check, event: 'merge', params: r.params, paramsHash: r.paramsHash, base: parent, honorDismissed: !r.locked, preview: true, requirement: r['@id'] });
       }
       return jobs;
     },

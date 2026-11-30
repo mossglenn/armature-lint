@@ -14,6 +14,7 @@
 import type { CheckRequirement } from '@armature/types';
 import type { CheckRun, FeedEvent, PersonalRequirement, WorkspaceRecord } from '@armature/client';
 import { HUB_REVISION } from '../src/cli.js';
+import type { Doc } from '../src/types.js';
 import { content, coverageOf, declaration, doc, moduleCoverage } from './fixtures.js';
 
 export const OBJ = 'LearningObjective/explain-bias';
@@ -42,6 +43,8 @@ export function fakeHub(options: FakeHubOptions) {
     requirements: [] as Requirement[],
     personal: [] as Array<PersonalRequirement & { paramsHash: string }>,
     workspaces: [] as WorkspaceRecord[],
+    /** Documents the export carries beside the canned module and objective, at every commit: a finding, its author. */
+    documents: [] as Doc[],
     /** Requests that fail as if the hub were down, before any is answered. */
     down: 0,
     /** Answers to give instead, once each, to the next request for a path (`/export`, ...) whose query holds `query`. */
@@ -150,7 +153,11 @@ export function fakeHub(options: FakeHubOptions) {
       if (path === '/branches') return ok([...state.branches].map(([name, commit]) => ({ name, head: { commit, author: 'User/demo-designer', message: '', timestamp: 0 } })));
       if (path === '/workspace') return options.role === 'workspace' ? ok(state.workspaces) : fail(400, 'workspace_only');
       if (path === '/documents/CheckRequirement') {
-        return ok(state.requirements.filter((r) => !query.status || r.status === query.status).map(({ paramsHash: _h, ...r }) => r), 200, state.branches.get('main'));
+        return ok(
+          state.requirements.filter((r) => (!query.status || r.status === query.status) && (!query.check || r.check === query.check)).map(({ paramsHash: _h, ...r }) => r),
+          200,
+          state.branches.get('main')
+        );
       }
       if (path === '/checks/requirements') {
         const target = query.target ?? 'main';
@@ -180,7 +187,7 @@ export function fakeHub(options: FakeHubOptions) {
             '@context': {},
             armature: { ref, profile: 'full', slice: 'full', counts: { documents: 2, byType: {} }, unresolved: [] },
             schema: [],
-            documents: [doc(MOD, { label: 'Ethics' }), doc(OBJ, { label: 'Explain bias' })],
+            documents: [doc(MOD, { label: 'Ethics' }), doc(OBJ, { label: 'Explain bias' }), ...state.documents],
           },
           200,
           ref

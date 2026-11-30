@@ -95,7 +95,14 @@ export interface Rule {
 /** A hit with its rule and the action the policy gave it. */
 export interface ResolvedHit extends Hit {
   rule: string;
+  /** The action the hit counts toward: the policy's, or `inform` when a dismissal is honored. */
   action: Exclude<Action, 'off'>;
+  /**
+   * A Dismissed `DesignFinding` a person wrote about this hit (`findings.ts`):
+   * the finding, the action the policy gave the hit, and whether the dismissal
+   * lowered it, which it does except under a locked requirement.
+   */
+  dismissed?: { finding: string; policyAction: Exclude<Action, 'off'>; honored: boolean };
 }
 
 export interface RuleOutcome {
@@ -117,6 +124,8 @@ export interface LintResult {
   /** `fail` when any hit resolves to `require` (lint plan §12). */
   conclusion: 'pass' | 'fail';
   counts: Counts;
+  /** Hits with a standing dismissal: lowered to `inform` (`honored`), or shown and still counted under a locked requirement (`notHonored`). */
+  dismissed: { honored: number; notHonored: number };
   /** One line, as a check run's `summary` will carry it. */
   summary: string;
   rules: RuleOutcome[];
