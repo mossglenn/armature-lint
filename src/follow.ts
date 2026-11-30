@@ -30,6 +30,16 @@
  *   `backoff.first` to `backoff.most`, reset by the next answer. The process
  *   never exits on its own: `watch` ends when its standard input closes, either
  *   on a signal (`bin.ts`).
+ * - **A hub that holds nothing yet is waited for quietly.** A workspace hub
+ *   before its first workspace is cloned has no `main`, so taking a cursor is
+ *   404 `unknown_ref` (seen 2026-11-26: the desktop program starts its tools
+ *   as soon as the hub listens). That is not a failure: the loop says so once
+ *   (`nothingYet`) and looks again every `idle` milliseconds, without doubling,
+ *   so the first workspace's first run comes within a few seconds rather than
+ *   after a wait grown to half a minute.
+ * - **`ready` runs each time a cursor is taken**, before the sweep: the
+ *   command line resolves its identity there when the hub could not answer at
+ *   start, for the same reason.
  */
 import { HubError, type ArmatureClient, type EventType, type FeedEvent } from '@armature/client';
 import type { Mode } from './modes.js';
@@ -48,6 +58,12 @@ export interface FollowOptions {
   backoff?: { first: number; most: number };
   /** Sweep after every answer with no events, for what changes without a commit. */
   sweepWhenIdle?: boolean;
+  /** Runs each time a cursor is taken, before the sweep; what it throws is handled as the loop's own failures are. */
+  ready?: () => Promise<void>;
+  /** Milliseconds between looks while the hub holds nothing to follow; 2000. */
+  idle?: number;
+  /** The line said once when the hub holds nothing to follow yet. */
+  nothingYet?: string;
   /** Replaces the clock, for tests; resolves early when the signal aborts. */
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   /** For tests: stop after this many answers of the feed. */
@@ -65,15 +81,29 @@ export async function follow(client: ArmatureClient, mode: Mode, options: Follow
   const wait = options.wait ?? 30;
   const backoff = options.backoff ?? { first: 1_000, most: 30_000 };
   const sleep = options.sleep ?? sleepFor;
+  const idle = options.idle ?? 2_000;
   let cursor: string | undefined;
   let sweep = true;
   let delay = backoff.first;
   let rounds = 0;
+  let empty = false;
 
   while (!signal.aborted && (options.rounds === undefined || rounds < options.rounds)) {
     try {
       if (cursor === undefined) {
-        cursor = (await client.events.since(undefined, { types: TYPES })).data.cursor;
+        try {
+          cursor = (await client.events.since(undefined, { types: TYPES })).data.cursor;
+        } catch (err) {
+          if (!holdsNothing(err)) throw err;
+          if (!empty) warn(options.nothingYet ?? `The hub holds nothing to follow yet; looking again every ${Math.round(idle / 1000)} s.`);
+          empty = true;
+          delay = backoff.first;
+          await sleep(idle, signal);
+          continue;
+        }
+        if (empty) warn('The hub holds something to follow now.');
+        empty = false;
+        await options.ready?.();
         sweep = true;
       }
       if (sweep) {
@@ -124,6 +154,9 @@ export async function follow(client: ArmatureClient, mode: Mode, options: Follow
     }
   }
 }
+
+/** The feed of a store with no `main`: a workspace hub with no workspace cloned yet. */
+const holdsNothing = (err: unknown): boolean => err instanceof HubError && err.status === 404 && err.code === 'unknown_ref';
 
 function describe(err: unknown): string {
   if (err instanceof HubError) return `The hub answered ${err.status} ${err.code}: ${err.message}`;
