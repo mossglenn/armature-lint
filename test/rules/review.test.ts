@@ -23,6 +23,11 @@ describe('review.self-attested-only', () => {
     expect(selfAttestedOnly.evaluate(snapshot({ documents: [...people, doc(ITEM), attestation('User/designer')] }))).toEqual([]);
   });
 
+  it("counts another person's attestation of one part as someone else having looked", () => {
+    const part = { ...attestation('User/reviewer', 2), fragmentId: 'opt-a' };
+    expect(selfAttestedOnly.evaluate(snapshot({ documents: [...people, doc(ITEM, { createdBy: 'User/designer' }), attestation('User/designer'), part] }))).toEqual([]);
+  });
+
   it('names no person in what it reports (ADR-0021)', () => {
     const s = snapshot({ documents: [...people, doc(ITEM, { label: 'Bias MC', createdBy: 'User/designer' }), attestation('User/designer')] });
     const text = JSON.stringify(selfAttestedOnly.evaluate(s));
@@ -35,7 +40,7 @@ describe('review.agent-unattested', () => {
 
   it('flags a record an agent created that no person has affirmed', () => {
     const hits = agentUnattested.evaluate(snapshot({ documents: [...people, drafted], attestations: { [ITEM]: attestationsRead(ITEM, []) } }));
-    expect(hits).toEqual([{ subject: ITEM, related: [], message: '"Bias MC", created by Quiver drafter, has no Affirmed attestation by a person.' }]);
+    expect(hits).toEqual([{ subject: ITEM, related: [], message: '"Bias MC", created by Quiver drafter, has no Affirmed attestation of the whole record by a person.' }]);
   });
 
   it('flags one whose only affirmation by a person is stale, saying so', () => {
@@ -56,6 +61,15 @@ describe('review.agent-unattested', () => {
     const read = attestationsRead(ITEM, [{ id: 'Attestation/a1', attestedBy: 'User/reviewer' }]);
     expect(agentUnattested.evaluate(snapshot({ documents: [...people, drafted], attestations: { [ITEM]: read } }))).toEqual([]);
     expect(agentUnattested.evaluate(snapshot({ documents: [...people, doc(ITEM, { createdBy: 'User/designer' })] }))).toEqual([]);
+  });
+
+  it("does not count a person's affirmation of one part as an endorsement of the record", () => {
+    const part = attestationsRead(ITEM, [{ id: 'Attestation/a1', attestedBy: 'User/reviewer' }]);
+    part.attestations[0]!.fragmentId = 'opt-a';
+    const [hit] = agentUnattested.evaluate(snapshot({ documents: [...people, drafted], attestations: { [ITEM]: part } }));
+    expect(hit!.message).toContain('has no Affirmed attestation of the whole record');
+    const onExport = { ...attestation('User/reviewer'), fragmentId: 'opt-a' };
+    expect(agentUnattested.evaluate(snapshot({ documents: [...people, drafted, onExport] }))).toHaveLength(1);
   });
 
   it("falls back to the export's attestations when the read was not loaded", () => {
