@@ -4,9 +4,13 @@
  * prints a result groups hits by author (ADR-0021; lint plan §12,
  * "Non-aggregation").
  *
- * An attestation on one part of a record counts as an attestation of the
- * record: these rules ask whether anyone else looked, not whether every part
- * was affirmed.
+ * For `review.self-attested-only`, an attestation on one part of a record
+ * counts as an attestation of the record: it asks whether anyone else looked,
+ * not whether every part was affirmed. For `review.agent-unattested` it does
+ * not: a person endorses what an agent created by affirming the record whole,
+ * the claimless attestation ADR-0028 calls an endorsement, and affirming one
+ * option of an agent's item is not an endorsement of its stem (decided
+ * 2026-12-01, docs/plan.md §2, decision 18).
  */
 import { idsIn, indexOf, isA, labelOf } from '../graph.js';
 import type { Doc, Hit, Rule, Snapshot } from '../types.js';
@@ -57,7 +61,7 @@ export const selfAttestedOnly: Rule = {
 export const agentUnattested: Rule = {
   id: 'review.agent-unattested',
   scope: 'document',
-  summary: 'A record an agent created with no current Affirmed attestation by a person.',
+  summary: 'A record an agent created with no current Affirmed attestation of the whole record by a person.',
   defaults: { commit: 'inform', push: 'warn', merge: 'warn' },
   evaluate(snapshot) {
     const bySubject = attestationsBySubject(snapshot);
@@ -65,7 +69,8 @@ export const agentUnattested: Rule = {
     for (const doc of snapshot.documents) {
       if (!isA(doc['@type'], 'ArmatureDocument') || !isAgent(snapshot, doc.createdBy)) continue;
       const id = doc['@id'];
-      const byPerson = (a: Record<string, unknown>) => a.verdict === 'Affirmed' && typeof a.attestedBy === 'string' && !isAgent(snapshot, a.attestedBy);
+      const byPerson = (a: Record<string, unknown>) =>
+        a.verdict === 'Affirmed' && typeof a.attestedBy === 'string' && !isAgent(snapshot, a.attestedBy) && typeof a.fragmentId !== 'string';
       // The attestations read says whether each is still current; without it, the export's attestations stand, staleness unknown.
       const read = snapshot.attestations[id];
       const affirmed = read ? read.attestations.filter(byPerson) : (bySubject.get(id) ?? []).filter(byPerson);
@@ -78,7 +83,7 @@ export const agentUnattested: Rule = {
         related: affirmed.map((a) => String(a['@id'] ?? a.id)),
         message: affirmed.length
           ? `${labelOf(snapshot, id)}, created by ${who}, was affirmed by a person only before its latest change.`
-          : `${labelOf(snapshot, id)}, created by ${who}, has no Affirmed attestation by a person.`,
+          : `${labelOf(snapshot, id)}, created by ${who}, has no Affirmed attestation of the whole record by a person.`,
       });
     }
     return hits;
