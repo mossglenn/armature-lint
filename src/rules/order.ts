@@ -33,7 +33,7 @@ export const assessedBeforePracticed: Rule = {
         for (const use of placed.items) {
           for (const objective of idsIn(byId.get(use.item.id)?.assesses)) {
             const practiced = firstTargeted.get(objective);
-            // Never targeted in the module: alignment.triangle-incomplete's to say, not this rule's.
+            // Never targeted in the module: not this rule's to say (alignment.untargeted-objective says it of an objective no activity anywhere targets).
             if (practiced === undefined || practiced <= at) continue;
             const by = placements[practiced]!.activity;
             hits.push({
