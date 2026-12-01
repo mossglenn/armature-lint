@@ -122,6 +122,25 @@ describe('armature-lint requirement set and revoke', () => {
     expect(hub.state.writes[1]).toMatchObject({ message: 'Require lint/floor of merges into every branch', documents: [{ locked: true }] });
   });
 
+  it('warns when another target already shares its check and policy, since one run would answer both', async () => {
+    const same = JSON.stringify({ rules: { 'coverage.uncovered': { merge: 'require' }, 'orphan.unreferenced': 'warn' } });
+    const reordered = JSON.stringify({ rules: { 'orphan.unreferenced': 'warn', 'coverage.uncovered': { merge: 'require' } } });
+    const quiet = JSON.stringify({ rules: { 'coverage.uncovered': { merge: 'require' }, 'coverage.regressed': 'off' } });
+    const { io, err } = setup('remote', { 'same.json': same, 'again.json': reordered, 'quiet.json': quiet });
+    const set = (check: string, file: string, ...more: string[]) =>
+      main(['requirement', 'set', '--check', check, ...more, '--level', 'Required', '--policy', file, '--rationale', 'Gate'], io);
+    expect(await set('lint/team', 'same.json')).toBe(0);
+    expect(err).toEqual([]);
+    // The same policy, its keys in another order, for another target.
+    expect(await set('lint/team', 'again.json', '--branch', 'release')).toBe(0);
+    expect(err).toHaveLength(1);
+    expect(err[0]).toMatch(/^CheckRequirement\/lint-team-main also runs lint\/team with the same policy, for merges into main: .*coverage\.regressed .*lint\/team\/release/);
+    // With coverage.regressed off, the shared run judges nothing by its target: nothing to say.
+    expect(await set('lint/other', 'quiet.json')).toBe(0);
+    expect(await set('lint/other', 'quiet.json', '--branch', 'release')).toBe(0);
+    expect(err).toHaveLength(1);
+  });
+
   it('revokes one by its check, branch and prefix with a reason, keeping it on the record', async () => {
     const { hub, io, out, err } = setup();
     hub.requirement({ check: 'lint/team', params: { rules: {} }, rationale: 'Before' });

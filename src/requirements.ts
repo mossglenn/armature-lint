@@ -27,6 +27,7 @@
 import { HubError, type ArmatureClient, type RequirementsResult } from '@armature/client';
 import { actionFor, parsePolicy } from './policy.js';
 import { isLintCheck } from './report.js';
+import { regressed } from './rules/coverage.js';
 import { RULES } from './rules/index.js';
 import { ACTIONS, type Action, type LintEvent } from './types.js';
 
@@ -169,8 +170,9 @@ export async function setRequirement(client: ArmatureClient, options: SetOptions
   if (!isLintCheck(options.check)) throw new RequirementError(`"${options.check}" is not a Lint check; Lint writes only checks named lint or lint/<name>.`);
   if (!options.rationale.trim()) throw new RequirementError('A requirement needs its reason: --rationale "<why this check must pass>".');
   if (options.params === null || options.params === undefined) throw new RequirementError('A requirement needs its params: --policy FILE.');
-  const { warnings } = parsePolicy(options.params);
+  const { policy, warnings } = parsePolicy(options.params);
   await refuseWorkspace(client);
+  if (actionFor(policy, regressed, 'merge') !== 'off') warnings.push(...(await sharedRuns(client, options)));
   const reporter = await reporterId(client, options.reporter);
   const written = await client.documents.batch({
     branch: 'main',
@@ -191,6 +193,33 @@ export async function setRequirement(client: ArmatureClient, options: SetOptions
     ],
   });
   return { id: written.data.ids[0]!, commit: written.data.commit, warnings };
+}
+
+/**
+ * Requirements that would share this one's runs while judging another target.
+ * Two Active requirements with the same check and the same `params` have one
+ * `paramsHash`, so one run at a head answers both; `coverage.regressed` in it
+ * was judged against one target's coverage, and a merge into the other can
+ * pass while regressing it. Said, not refused (decided 2026-12-01,
+ * docs/plan.md §2, decision 19): a distinct check name gives each its own run.
+ */
+async function sharedRuns(client: ArmatureClient, options: SetOptions): Promise<string[]> {
+  const records = (await client.documents.list('CheckRequirement', { branch: 'main', filter: { check: options.check, status: 'Active' } })).data;
+  const target = (r: { branch?: string | null; locked?: boolean }) => (r.locked ? 'every branch' : (r.branch ?? 'main'));
+  const mine = target(options);
+  return records
+    .filter((r) => target(r) !== mine && canonical(r.params) === canonical(options.params))
+    .map(
+      (r) =>
+        `${r['@id']} also runs ${options.check} with the same policy, for merges into ${target(r)}: one run at a head answers both, so coverage.regressed is judged against one target only. Give this requirement its own check name (for example ${options.check === 'lint' ? 'lint' : options.check}/${(options.branch ?? 'main').replace(/[^A-Za-z0-9-]/g, '-')}) to judge each target by itself.`
+    );
+}
+
+/** JSON with object keys sorted, so two policies written in different orders compare equal. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))) : v
+  );
 }
 
 /** Revokes the Lint requirement named by its check, branch and source prefix, with a reason; never deletes it. */
