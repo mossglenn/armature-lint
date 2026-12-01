@@ -5,7 +5,7 @@
  * a client that read is tested against; against an older hub they are not run.
  */
 import type { Rule } from '../types.js';
-import { bloomGap, triangleIncomplete, untargetedObjective } from './alignment.js';
+import { bloomGap, formativeMissing, untargetedObjective } from './alignment.js';
 import { overAssessed, regressed, uncovered } from './coverage.js';
 import { assessedBeforePracticed } from './order.js';
 import { assessedBeforeTaught, bloomDescends, cycle } from './prereq.js';
@@ -18,7 +18,7 @@ export const RULES: readonly Rule[] = [
   regressed,
   bloomGap,
   untargetedObjective,
-  triangleIncomplete,
+  formativeMissing,
   assessedBeforePracticed,
   cycle,
   assessedBeforeTaught,

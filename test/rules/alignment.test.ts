@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bloomGap, triangleIncomplete, untargetedObjective } from '../../src/rules/alignment.js';
+import { bloomGap, formativeMissing, untargetedObjective } from '../../src/rules/alignment.js';
 import { content, coverageOf, declaration, doc, moduleCoverage, snapshot } from '../fixtures.js';
 
 const OBJ = 'LearningObjective/explain-bias';
@@ -32,7 +32,7 @@ describe('alignment.untargeted-objective', () => {
   });
 });
 
-describe('alignment.triangle-incomplete', () => {
+describe('alignment.formative-missing', () => {
   const graph = (entries: Parameters<typeof content>[1], placed = true) =>
     snapshot({
       documents: [doc(OBJ, { label: 'Explain bias' }), doc(ITEM, { assesses: [OBJ] }), doc('AssessmentItem/check', { assesses: [OBJ] })],
@@ -40,18 +40,19 @@ describe('alignment.triangle-incomplete', () => {
       content: { [MOD]: content(MOD, entries) },
     });
 
-  it('names every missing side', () => {
-    const [hit] = triangleIncomplete.evaluate(graph([], false));
+  it('flags a declared objective no activity in the module uses an item for', () => {
+    const [hit] = formativeMissing.evaluate(graph([{ id: 'LearningActivity/discuss', targets: [OBJ] }]));
     expect(hit).toMatchObject({ subject: OBJ, context: MOD });
-    expect(hit!.message).toBe('"Explain bias" in "ethics" has no activity, no placed item, no formative use.');
+    expect(hit!.message).toBe('"Explain bias" in "ethics" has no formative use: no activity there uses an item that assesses it.');
   });
 
-  it('names only the formative use when an activity and a placed item are there', () => {
-    const [hit] = triangleIncomplete.evaluate(graph([{ id: 'LearningActivity/discuss', targets: [OBJ] }]));
-    expect(hit!.message).toBe('"Explain bias" in "ethics" has no formative use.');
+  it('says nothing of the other sides, which other rules report', () => {
+    const hits = formativeMissing.evaluate(graph([], false));
+    expect(hits).toHaveLength(1);
+    expect(hits[0]!.message).not.toMatch(/placed item|no activity,/);
   });
 
-  it('is quiet with all three sides, a lesson member counting as placed in the module', () => {
-    expect(triangleIncomplete.evaluate(graph([[{ id: 'LearningActivity/discuss', targets: [OBJ], items: ['AssessmentItem/check'] }]]))).toEqual([]);
+  it('is quiet with a formative use, a lesson member counting as placed in the module', () => {
+    expect(formativeMissing.evaluate(graph([[{ id: 'LearningActivity/discuss', targets: [OBJ], items: ['AssessmentItem/check'] }]]))).toEqual([]);
   });
 });

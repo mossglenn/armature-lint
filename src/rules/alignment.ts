@@ -1,9 +1,16 @@
 /**
  * Alignment rules. The first two read the hub's alignment read, which ranks
- * Bloom's levels itself; the triangle is computed here, per module, from the
- * coverage read (the summative side), the module-content read (activities and
- * formative uses in teaching order) and the export (what each formative item
- * assesses), since no read puts the three sides together.
+ * Bloom's levels itself; the formative side is computed here, per module, from
+ * the coverage read (which objectives the module declares), the module-content
+ * read (formative uses in its activities) and the export (what each formative
+ * item assesses), since no read gives it.
+ *
+ * The constructive alignment triangle (an activity, a placed item and a
+ * formative use around each declared objective) is three rules, one per side,
+ * each with its own action in a policy: `alignment.untargeted-objective`,
+ * `coverage.uncovered` and `alignment.formative-missing`. Until 2026-12-01 one
+ * rule, `alignment.triangle-incomplete`, named every missing side, and so
+ * repeated the other two per module (docs/plan.md §2, decision 17).
  */
 import { idsIn, indexOf, labelOf } from '../graph.js';
 import type { Hit, Rule } from '../types.js';
@@ -48,38 +55,30 @@ export const untargetedObjective: Rule = {
   },
 };
 
-type Side = 'activity' | 'placed item' | 'formative use';
-
-export const triangleIncomplete: Rule = {
-  id: 'alignment.triangle-incomplete',
+export const formativeMissing: Rule = {
+  id: 'alignment.formative-missing',
   scope: 'graph',
-  summary: 'A declared objective missing a side of its triangle in the module: an activity, a placed item, or a formative use.',
+  summary: 'A declared objective no activity in its module practices with an item: no formative use (ADR-0061).',
   defaults: { commit: 'off', push: 'inform', merge: 'inform' },
   evaluate(snapshot) {
     const { byId } = indexOf(snapshot);
     const hits: Hit[] = [];
     for (const module of snapshot.coverage.modules) {
       const content = snapshot.content[module.module.id];
-      const targeted = new Set<string>();
       const usedFormatively = new Set<string>();
       for (const placed of content ? placementsOf(content) : []) {
-        for (const objective of placed.activity.targets) targeted.add(objective);
         for (const use of placed.items) {
           for (const objective of idsIn(byId.get(use.item.id)?.assesses)) usedFormatively.add(objective);
         }
       }
       for (const declaration of module.objectives) {
         const objective = declaration.objective.id;
-        const missing: Side[] = [];
-        if (!targeted.has(objective)) missing.push('activity');
-        if (!declaration.assessedBy.some((item) => item.placements.length > 0)) missing.push('placed item');
-        if (!usedFormatively.has(objective)) missing.push('formative use');
-        if (!missing.length) continue;
+        if (usedFormatively.has(objective)) continue;
         hits.push({
           subject: objective,
           context: module.module.id,
           related: [declaration.id],
-          message: `${labelOf(snapshot, objective)} in ${quoted(module.module)} has no ${missing.join(', no ')}.`,
+          message: `${labelOf(snapshot, objective)} in ${quoted(module.module)} has no formative use: no activity there uses an item that assesses it.`,
         });
       }
     }

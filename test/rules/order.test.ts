@@ -27,7 +27,7 @@ describe('order.assessed-before-practiced', () => {
     expect(assessedBeforePracticed.evaluate(graph([{ id: 'LearningActivity/practice', targets: [OBJ] }, { id: 'LearningActivity/review', items: [ITEM] }]))).toEqual([]);
   });
 
-  it('leaves an objective no activity in the module targets to the triangle rule', () => {
+  it('leaves an objective no activity in the module targets to other rules', () => {
     expect(assessedBeforePracticed.evaluate(graph([{ id: 'LearningActivity/intro', items: [ITEM] }]))).toEqual([]);
   });
 });
