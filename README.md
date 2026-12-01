@@ -150,11 +150,11 @@ One action applies at every event; an object names some events and keeps the def
 | `coverage.regressed` | A declared objective whose verdict is lower than on the merge target |
 | `alignment.bloom-gap` | An item below the Bloom's level of an objective it assesses |
 | `alignment.untargeted-objective` | An objective no activity targets |
-| `alignment.triangle-incomplete` | A declared objective missing an activity, a placed item or a formative use in its module |
+| `alignment.formative-missing` | A declared objective no activity in its module practices with an item (no formative use) |
 | `order.assessed-before-practiced` | An item used formatively before any activity that targets its objective |
 | `review.self-attested-only` | An item attested only by its own author |
-| `review.agent-unattested` | A record an agent created with no current affirmation by a person |
-| `orphan.unreferenced` | An artifact nothing references |
+| `review.agent-unattested` | A record an agent created with no current affirmation of the whole record by a person |
+| `orphan.unreferenced` | An artifact the design does not use; notes, findings and attestations about it, and a metric's `subject`, do not count |
 | `prereq.cycle` | Objectives whose prerequisites lead back to themselves |
 | `prereq.assessed-before-taught` | An objective assessed in a module before any module of its course, at or before it, teaches its prerequisite |
 | `prereq.bloom-descends` | A prerequisite at a higher Bloom's level than the objective that needs it |
