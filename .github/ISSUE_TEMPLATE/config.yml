@@ -1,0 +1,2 @@
+# Blank issues stay allowed: Claude files with `gh issue create --body`.
+blank_issues_enabled: true
