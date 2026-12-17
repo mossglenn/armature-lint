@@ -2,6 +2,24 @@
 
 One entry per session, newest first, never trimmed (`practice.md` § Sessions). Read only when `SESSION.md` points here, or when no decision record or document says why something is as it is.
 
+## 2026-12-16, late night (the migration's in-use check; no PRs)
+
+**Where things stood at the close.** **After L3, 2026-12-16; `main` at `a30be1e`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7: `check-sync.sh armature-lint` reports `ok`, and the migration's in-use check passed (comment on `armature-practice` GitHub issue #2, 2026-12-16).
+
+### Done
+
+- **The migration's in-use check** (`armature-practice` GitHub issue #2): both import flags still `true` in `~/.claude.json`; `practice.md` and `hub-client.md` loaded; `check-sync.sh armature-lint` `ok`. Answered from them alone: how a pull request merges, the real-hub tests' database and ports and why `CI=true`, what stays out of a public repo's issues.
+- **The dated comment on GitHub issue #2** in `armature-practice`, naming PR #7 here and `armature-practice` PR #6, with the correction to Armature's `SESSION.md` item 51 (L1 was PR #1). The first box stays open: it covers MCP and A4L too.
+
+### Session notes
+
+- The first session in this repo to start on the shared practice: no `.planning/`, `main` clean, CI green on `main` (the run for `a30be1e` passed during the session), GitHub issues #8 and #9 open, none `waiting`.
+- The hand-off's First done as written; the comment posted on Amos's word.
+
+### Moved from SESSION.md
+
+- What's Next 1's detail (the in-use check), now done.
+
 ## 2026-12-16, night (Lint moved onto the shared practice; PR #7 here, armature-practice PR #6)
 
 **Where things stood at the close.** **After L3, 2026-12-16; `main` at `20d87d7`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7, and `check-sync.sh armature-lint` reports `ok`; the migration's in-use check is left (What's Next 1).
