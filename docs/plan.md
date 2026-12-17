@@ -1,15 +1,15 @@
 # Lint: plan
 
-*Status: L1 built 2026-11-22, L2 2026-11-25, L3 2026-11-30, and the three prerequisite rules the same day over the hub's path read; §3 and §5 reviewed by Amos 2026-12-01 (§2, decisions 16 to 19); not yet released. The whole design (why Lint lives outside the hub, the hub's checks, the gate, the local runner, the catalog, the build order) is Armature's [`docs/lint-plan.md`](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md), with ADR-0070 behind it. This file holds what is Lint's alone: the decisions taken in this repository, the choices made while building, and where each step stands.*
+*The whole design (why Lint lives outside the hub, the hub's checks, the gate, the local runner, the catalog, the build order) is Armature's [`docs/lint-plan.md`](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md), with ADR-0070 behind it. This file holds what is Lint's alone: what each step built, the decisions taken in this repository, and the choices made while building. Where the work stands is `.claude/SESSION.md`.*
 
-## 1. Where it stands
+## 1. The steps
 
-| Step | What | State |
+| Step | What | Built |
 | --- | --- | --- |
-| **L1** | `@armature/lint` (the engine, ten rules), `armature-lint run` and `rules`, policy from a local file | Built 2026-11-22 |
-| **L2** | `armature-lint watch` against a workspace hub; `armature-lint serve` against a remote, posting runs as the agent its requirements name (`agent:lint/service` by convention) | Built 2026-11-25; the program's Tools list that starts `watch` is Armature's step P1 |
-| **L3** | `keep` (a hit as a `DesignFinding`), suppression by a Dismissed finding, `requirement set` and `revoke`, and `requirements`, the read that replaces layering (§2, decision 8) | Built 2026-11-30; a small interface for policy and triage waits until the command line proves not enough. After it the same day: `watch` waits quietly for a first workspace, and contract tests of `watch` and `keep` (§8) |
-| **Prerequisites** | `prereq.cycle`, `prereq.assessed-before-taught`, `prereq.bloom-descends`, over the hub's path read (Armature's ADR-0074, revision 2026-11-30) | Built 2026-11-30 (§2, decisions 12 to 15) |
+| **L1** | `@armature/lint` (the engine, ten rules), `armature-lint run` and `rules`, policy from a local file | 2026-11-22 |
+| **L2** | `armature-lint watch` against a workspace hub; `armature-lint serve` against a remote, posting runs as the agent its requirements name (`agent:lint/service` by convention) | 2026-11-25; the program's Tools list that starts `watch`, Armature's step P1, built there 2026-11-26 |
+| **L3** | `keep` (a hit as a `DesignFinding`), suppression by a Dismissed finding, `requirement set` and `revoke`, and `requirements`, the read that replaces layering (§2, decision 8) | 2026-11-30. After it the same day: `watch` waits quietly for a first workspace, and contract tests of `watch` and `keep` (§8) |
+| **Prerequisites** | `prereq.cycle`, `prereq.assessed-before-taught`, `prereq.bloom-descends`, over the hub's path read (Armature's ADR-0074, revision 2026-11-30) | 2026-11-30 (§2, decisions 12 to 15) |
 
 ## 2. Decisions taken (Amos)
 
