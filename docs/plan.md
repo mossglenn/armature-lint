@@ -47,6 +47,10 @@ On 2026-12-01, Amos's review of §3 and §5, each as recommended. The other choi
 18. **`review.agent-unattested` needs an affirmation of the whole record.** A person endorses what an agent created with a claimless attestation of the record (ADR-0028; `armature-mcp`'s plan §7); affirming one option of an agent's item is not an endorsement of its stem. `review.self-attested-only` still counts any part, since it asks only whether someone else looked.
 19. **`requirement set` warns when its run would be shared with another target.** Two Active requirements with the same check and the same `params` (compared with keys sorted) have one `paramsHash`, so one run at a head answers both, and `coverage.regressed` in it was judged against one target only. While `coverage.regressed` is on at a merge, `set` names the other requirement and suggests a check name of its own (`lint/team/release`); it writes anyway.
 
+On 2026-12-17, for GitHub issue #9, as recommended:
+
+20. **The linter is ESLint with typescript-eslint's `recommended`, as Quiver runs it, and four rules that read the types:** `no-floating-promises`, `no-misused-promises`, `await-thenable` and `switch-exhaustiveness-check` (`eslint.config.mjs`). `watch` and `serve` are long-running async loops, where a promise not awaited loses its error without a word, and only a rule that reads the types sees that. Tried over the code that day: `recommended` alone flagged 3 lines, each a name with a leading `_` left out on purpose, which the config now allows; the whole type-checked set flagged 100, none a defect (67 of them `!` on indexed reads); Biome flagged 67, 64 of them those `!`, and oxlint 1, at the cost of a second toolchain beside Quiver's, CoQui's and Armature's ESLint, and in Biome's case a formatter to keep switched off. The chosen set flagged nothing.
+
 ## 3. Choices made in building, open to overrule
 
 *Reviewed by Amos 2026-12-01: four changed (§2, decisions 16 to 19, marked below); the rest stand.*
@@ -97,6 +101,10 @@ For the prerequisite rules (`rules/prereq.ts`, `load.ts`; the reasons are at the
 - **A cycle reached from outside is reported as the cycle alone**, the stretch from the node's first visit to its return; the same cycle found from several starts is one hit.
 - **`assessed-before-taught` names the later module when there is one**: "first taught in …, later in the course", else "taught in no module of the course at or before it".
 - **Defaults as Armature's lint plan §13 gives them:** `prereq.cycle` warns at every event; the other two are off at a commit and inform at a push and a merge.
+
+For the linter (`eslint.config.mjs`; §2, decision 20):
+
+- **ESLint 10, not Quiver's 9.39.0.** ESLint no longer supports 9.39.0 and pnpm marks it deprecated on install; typescript-eslint 8.72.1, the version Quiver pins, supports 10. A new setup takes the supported line.
 
 ## 4. The rules
 

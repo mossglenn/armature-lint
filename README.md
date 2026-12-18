@@ -166,6 +166,7 @@ Lint reports records, never people: no rule or output groups hits by author (Arm
 ## Development
 
 ```sh
+pnpm run lint                                 # ESLint over the repo's code; it reports, and rewrites nothing
 pnpm run typecheck
 pnpm test                                     # the rules, the engine, the command line, watch and serve against fake hubs
 ARMATURE_HUB_URL=http://localhost:3198 pnpm test   # and against a real hub serving Armature's main seed

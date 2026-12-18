@@ -37,8 +37,8 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 
 ## Build and test
 
-- pnpm 10.28.0; Node 22 or later (22 in CI); TypeScript 5.9.3, esbuild 0.25.12, Vitest 4.0.8. No linter or formatter is configured: never run Prettier or any other over the files. The build is not committed, so there is no drift check.
-- `pnpm install`; `pnpm run build` writes `dist/armature-lint.mjs`; `pnpm run typecheck`; `pnpm test` runs everything that needs no hub.
+- pnpm 10.28.0; Node 22 or later (22 in CI); TypeScript 5.9.3, esbuild 0.25.12, Vitest 4.0.8, ESLint 10.17.0 with typescript-eslint 8.72.1. The linter is ESLint, configured in `eslint.config.mjs` (`docs/plan.md` §2, decision 20). No formatter is configured: never run Prettier or any other over the files. The build is not committed, so there is no drift check.
+- `pnpm install`; `pnpm run build` writes `dist/armature-lint.mjs`; `pnpm run lint`; `pnpm run typecheck`; `pnpm test` runs everything that needs no hub.
 - The pin: `@armature/client` and `@armature/types` at Armature `61fd313`. `HUB_REVISION`, `2026-11-20`, is the revision Lint asks for: what remote instances serve, older than every route L1 reads (its comment in `src/cli.ts`). A newer route Lint can run without is found when it is asked for and not counted: the path read by its 404, the prerequisite rules then "not run" (`docs/plan.md` §2, decision 12); `PERSONAL_EVENTS_REVISION`, `2026-11-25`, by `GET /discover`'s `versions`, never sent. So the pin moves without `HUB_REVISION`, which moves only when Lint comes to require a newer route (decided 2026-12-16; both constants in `src/cli.ts`).
 - Real-hub tests: database `armature_lint`, the remote hub on port 3198, a workspace hub beside it on 3197 started with an empty folder; `README.md` § Development has the commands. Run them as `CI=true ARMATURE_HUB_URL=http://localhost:3198 ARMATURE_WORKSPACE_HUB_URL=http://localhost:3197 ARMATURE_LOCAL_TOKEN=<its key> pnpm test`.
 - Empty the workspace hub's folder whenever `armature_lint` is recreated: `watch.contract.test.ts` makes the workspace `lint-watch` (remote branch `demo-designer_lint-watch`), and with the old folder kept, the remote refuses that branch a second time.
@@ -47,7 +47,7 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 
 ## CI
 
-`.github/workflows/ci.yml`, the only workflow, its jobs described in its header: `check` (typecheck, build, the tests that need no hub) and `contract` (TerminusDB v12.0.7 as a service, Armature checked out at the pin with its main seed, a hub on 3100 and a workspace hub on 3101 over the database `armature`, every test with `CI=true`). Its runs on `main`: `gh run list --workflow ci.yml --branch main`.
+`.github/workflows/ci.yml`, the only workflow, its jobs described in its header: `check` (ESLint, typecheck, build, the tests that need no hub) and `contract` (TerminusDB v12.0.7 as a service, Armature checked out at the pin with its main seed, a hub on 3100 and a workspace hub on 3101 over the database `armature`, every test with `CI=true`). Its runs on `main`: `gh run list --workflow ci.yml --branch main`.
 
 ## Branches and commits
 
