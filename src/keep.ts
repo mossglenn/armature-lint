@@ -1,6 +1,6 @@
 /**
- * `armature-lint keep`: a hit made a design record by a person's act (Armature's
- * lint plan §12). The hit is named by its rule and record, as `run --verbose`
+ * `armature-lint keep`: a hit made a design record by a person's act (`docs/plan.md`
+ * §9). The hit is named by its rule and record, as `run --verbose`
  * prints them; `keep` lints the branch's head again with that rule alone,
  * refuses when the hit is not there, and writes one `DesignFinding` as whoever
  * the client's identity resolves to:

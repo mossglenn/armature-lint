@@ -8,7 +8,7 @@
  * "rule" here is Lint's own, an advisory condition a check examines, not the
  * hub's invariants (decided 2026-11-22: the collision is accepted and noted on
  * the vocabulary's row); a "hit" is what a rule flags, and becomes a
- * `DesignFinding` only when a person keeps it (lint plan §12); "check" and
+ * `DesignFinding` only when a person keeps it (`docs/plan.md` §9); "check" and
  * "report" are the hub's words for what Lint posts (L2).
  */
 import type {
@@ -19,7 +19,7 @@ import type {
   PathsReport,
 } from '@armature/client';
 
-/** When a rule runs: a local write, a push from a workspace, a merge (lint plan §5). */
+/** When a rule runs: a local write, a push from a workspace, a merge (Armature's lint plan §5). */
 export type LintEvent = 'commit' | 'push' | 'merge';
 export const EVENTS: readonly LintEvent[] = ['commit', 'push', 'merge'];
 
@@ -92,7 +92,7 @@ export interface Rule {
   scope: RuleScope;
   /** What the rule flags, in one sentence. */
   summary: string;
-  /** The action with no policy at all: quiet by design (lint plan §13). */
+  /** The action with no policy at all: quiet by design (`docs/plan.md` §4). */
   defaults: EventActions;
   /** Which part of the snapshot the rule cannot run without: the merge target's coverage, or the prerequisite walk. */
   needs?: 'base' | 'prerequisites';
@@ -128,7 +128,7 @@ export interface LintResult {
   commit: string;
   branch?: string;
   event: LintEvent;
-  /** `fail` when any hit resolves to `require` (lint plan §12). */
+  /** `fail` when any hit resolves to `require` (`docs/plan.md` §9). */
   conclusion: 'pass' | 'fail';
   counts: Counts;
   /** Hits with a standing dismissal: lowered to `inform` (`honored`), or shown and still counted under a locked requirement (`notHonored`). */

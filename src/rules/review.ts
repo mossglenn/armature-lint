@@ -1,7 +1,7 @@
 /**
  * Review rules, over attestations (ADR-0028). Both report records, never
  * people: no rule here counts, ranks or names anyone's habits, and nothing that
- * prints a result groups hits by author (ADR-0021; lint plan §12,
+ * prints a result groups hits by author (ADR-0021; `docs/plan.md` §9,
  * "Non-aggregation").
  *
  * For `review.self-attested-only`, an attestation on one part of a record

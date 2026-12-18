@@ -9,7 +9,7 @@ The state file (`practice.md` § Sessions): what a session needs today. The log 
 ## What's Next
 
 1. **The migration's in-use check.** *Done 2026-12-16 (comment on `armature-practice` GitHub issue #2).*
-2. **A small interface for policy and triage,** only if the command line proves not enough (Armature's `docs/lint-plan.md` §15).
+2. → GitHub issue #13: a small interface for policy and triage, if the command line proves not enough.
 3. **Moving the pin,** when Lint needs a newer route: read Armature's `docs/client-changes.md` since revision 2026-11-30 (the pin's), move `HUB_REVISION` only if Lint cannot run without the new route (`CLAUDE.md`, Build and test), and review the seed snapshot again (`CLAUDE.md`, What not to do).
 4. → GitHub issue #9: a linter in the `check` job.
 
@@ -25,6 +25,5 @@ None.
 
 **First:** GitHub issue #9, a linter in the `check` job (What's Next 4). Which linter is Amos's choice: start with the options and a recommendation.
 
-- Armature's `SESSION.md` item 55 may give Lint a project's lists of level and kind names (ADR-0080 Q9, ADR-0082 Q7, questions for Amos there). Until they are decided there, nothing to do here.
-- Rules about wording ("always" in a wrong option, say) are a candidate for Lint, which knows whether a text is an option, a question or an objective: Armature's `docs/lint-plan.md` §13, note of 2026-12-13 (Armature's PR #252). Not planned.
-- Armature's `SESSION.md` item 51 still holds Lint's state; it becomes a pointer to this file at Armature's step of the migration.
+- → GitHub issue #14: a rule for level and kind names outside a suggested list, waiting on Armature's GitHub issue #291.
+- Rules about wording ("always" in a wrong option, say) are a candidate, not planned: `docs/plan.md` §4.

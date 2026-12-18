@@ -1,7 +1,7 @@
 /**
  * `watch` against a real workspace hub, when `ARMATURE_WORKSPACE_HUB_URL` names
  * one (with `ARMATURE_LOCAL_TOKEN`, its pairing key); skipped otherwise. L2's
- * exit for the runner (Armature's lint plan §15 step 4): a commit on the
+ * exit for the runner (`docs/plan.md` §6): a commit on the
  * desktop shows a lint status within 5 s on the seed.
  *
  * CI starts the workspace hub with no workspace, beside the remote over the
