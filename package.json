@@ -20,13 +20,17 @@
     "zod": "4.3.6"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/node": "22.19.1",
     "esbuild": "0.25.12",
+    "eslint": "10.17.0",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1",
     "vitest": "4.0.8"
   },
   "scripts": {
     "build": "esbuild src/bin.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/armature-lint.mjs --banner:js=\"#!/usr/bin/env node\"",
+    "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
