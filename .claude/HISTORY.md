@@ -2,6 +2,43 @@
 
 One entry per session, newest first, never trimmed (`practice.md` § Sessions). Read only when `SESSION.md` points here, or when no decision record or document says why something is as it is.
 
+## 2026-12-17 (a linter in `check`; Lint's design taken in from Armature; PRs #12 and #15)
+
+**Where things stood at the close.** **After L3, 2026-12-17; `main` at `69b07bd`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live.
+
+### Done
+
+- **GitHub issue #9, a linter in `check`** (PR #12, `3565bf8`): `eslint.config.mjs` with typescript-eslint's `recommended` and four rules that read the types (`no-floating-promises`, `no-misused-promises`, `await-thenable`, `switch-exhaustiveness-check`); `pnpm run lint` first in `check`; ESLint 10.17.0, @eslint/js 10.0.1, typescript-eslint 8.72.1. A planted file with an un-awaited promise, a short switch and an unused variable was flagged three times, exit 1. CI passed on `main` (run 50214176059); closed.
+- **GitHub issue #10, Lint's design taken in** (PR #15, `69b07bd`): Armature's lint plan §12 is `docs/plan.md` §9, its notes kept and its references adjusted; §13 joined to §4 (a "What it flags" column, the notes on the review rules, the wording-rules candidate without its bullet on Armature's own documents). `CLAUDE.md`: the design is here, Armature tracks nothing of Lint's, the rule to write into Armature's plan gone, and What not to do forbids sending Lint's status, plans or decisions to Armature. Nine code comments repointed to §9, §4 and §6. Closed.
+- **Issues filed:** GitHub issues #13 (a small interface for policy and triage, `waiting`) and #14 (level and kind names, `waiting` on Armature's GitHub issue #291), from `SESSION.md`; #16 (`noUncheckedIndexedAccess`); Quiver's GitHub issue #40 (ESLint off 9.39.0); `armature-practice` GitHub issue #24 (`hub-client.md`'s clause on a tool's design).
+
+### Session notes
+
+- The start found GitHub issues #10 and #11, filed the evening before after Armature's PR #312. #11's trigger is not met: ADR-0093's Status still reads Proposed (2026-12-14).
+- For #9 four setups were tried over the code in a scratch folder before Amos chose: `recommended` 3 hits (deliberate `_` names), the whole type-checked set 100, Biome 67, oxlint 1, the chosen set 0 (§2, decision 20 has the detail).
+- For #10 Amos chose the layout from three (§9 for the shape, the catalog into §4; or §9 and §10; or a `docs/design.md`), and asked that this repo track its own history, status and issues and send nothing to Armature.
+- `ci/linter` was used as a branch name, a prefix `CLAUDE.md` does not list (What's Next 5).
+
+### Facts from 2026-12-17 worth keeping
+
+- ESLint 9.39.0 is unsupported; 9.39.5 is the maintenance release and 10.17.0 the current one; typescript-eslint 8.72.1 supports 10. Home: `docs/plan.md` §3; Quiver's GitHub issue #40.
+- The code writes `!` on 67 indexed reads while `tsconfig.json` lacks `noUncheckedIndexedAccess`. Home: GitHub issue #16.
+- Armature's PR #312 merged at 00:16 UTC on 2026-12-18 (2026-12-17 here); Armature cuts each tool's plan to a stub once the tool's repository has taken its design in. Its `SESSION.md` item 55 now points to its GitHub issue #291. Home: GitHub issue #14.
+- The constraint numbers in Armature's documents are the hub's invariants, listed in Armature's `docs/api.md` (constraint 11: a Dismissed finding has a `resolutionRationale`).
+
+### Decisions taken
+
+- The linter, option C: `docs/plan.md` §2, decision 20 (PR #12).
+- ESLint 10 rather than Quiver's 9.39.0, a building choice open to overrule: `docs/plan.md` §3 (PR #12).
+- The design's layout, §9 and §4: the plan's opening note and §9's header (PR #15).
+- Nothing of Lint's goes to Armature but a need from the hub, as a GitHub issue there: `CLAUDE.md`, The repo and What not to do (PR #15).
+
+### Moved from SESSION.md
+
+- What's Next 4 (GitHub issue #9), now done.
+- The notes on Armature's `SESSION.md` items 51 and 55 (PR #15): 55 is GitHub issue #14; 51 is Armature's own.
+- The note on wording rules, whose home is `docs/plan.md` §4, and the pointer to GitHub issue #14, which the start's list of issues shows.
+
 ## 2026-12-16, late night (the migration's in-use check; no PRs)
 
 **Where things stood at the close.** **After L3, 2026-12-16; `main` at `a30be1e`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7: `check-sync.sh armature-lint` reports `ok`, and the migration's in-use check passed (comment on `armature-practice` GitHub issue #2, 2026-12-16).
