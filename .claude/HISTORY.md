@@ -2,6 +2,16 @@
 
 One entry per session, newest first, never trimmed (`practice.md` § Sessions). Read only when `SESSION.md` points here, or when no decision record or document says why something is as it is.
 
+## 2026-12-18 (start only; no work taken up)
+
+**Where things stood at the close.** **After L3, 2026-12-18; `main` at `bc4eb4f`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live.
+
+### Session notes
+
+- The start found a clean tree, no `.planning/` files, and CI green on `main` at `bc4eb4f` (run 50217270303).
+- None of the `waiting` triggers had fired: ADR-0093's Status still reads Proposed (2026-12-14) (GitHub issue #11); Armature's GitHub issue #291 is open (#14); no issue here asks for an interface (#13).
+- GitHub issue #16 was recommended as the start, ahead of #8, which needs Amos's decision; the session closed before either was taken up.
+
 ## 2026-12-17 (a linter in `check`; Lint's design taken in from Armature; PRs #12 and #15)
 
 **Where things stood at the close.** **After L3, 2026-12-17; `main` at `69b07bd`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live.
