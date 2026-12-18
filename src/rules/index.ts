@@ -1,5 +1,5 @@
 /**
- * The catalog: the thirteen rules of the lint plan's §13. The three
+ * The catalog: the thirteen rules of `docs/plan.md` §4. The three
  * prerequisite rules (`prereq.*`) read the hub's path read (Armature's
  * ADR-0074, revision 2026-11-30), as decided on 2026-11-22 so that Lint stays
  * a client that read is tested against; against an older hub they are not run.

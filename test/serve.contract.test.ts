@@ -1,7 +1,7 @@
 /**
  * `serve` against a real hub serving Armature's main seed, when
  * `ARMATURE_HUB_URL` names one; skipped otherwise. L2's exit for the service
- * (Armature's lint plan §15 step 4): a commit gets its run within 5 s, posted
+ * (`docs/plan.md` §6): a commit gets its run within 5 s, posted
  * as the agent the requirement names, under the hash the hub computed. What a
  * restart of the hub does is the fake hub's test (`follow.test.ts`), since this
  * test cannot restart the hub it is given.

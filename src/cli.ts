@@ -1,5 +1,5 @@
 /**
- * `armature-lint`, the command line (lint plan §12):
+ * `armature-lint`, the command line (`docs/plan.md` §9):
  *
  *   armature-lint run   [--hub URL] [--branch B | --ref C] [--event commit|push|merge]
  *                       [--base B | --base-ref C] [--policy FILE] [--json] [--verbose]

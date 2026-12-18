@@ -18,8 +18,9 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 ## The repo
 
 - `mossglenn/armature-lint` on GitHub, public, MIT, created 2026-11-22, cloned at `~/Dev/armature-lint`.
-- Lint's design is Armature's `docs/lint-plan.md`, with ADR-0070 (Architecture Decision Record; checks, hooks and gates) behind it.
-- `docs/plan.md` holds only what building decided, never a copy of the design: §1 the steps and when each was built, §2 the decisions taken by Amos (a new one is numbered on), §3 the choices made in building, open to overrule, §4 the rules and their defaults, §5 the seed's results reviewed, §6 and §7 the rehearsals of L2 and L3, §8 verification. Code, tests and Armature cite these sections by number: never renumber them.
+- Lint's design is here, in `docs/plan.md`: §4 the rules and why their defaults are quiet, §9 Lint's shape, taken in from Armature's `docs/lint-plan.md` §12 and §13 on 2026-12-17 (GitHub issue #10). The hub's side of checks (the event feed, check runs, requirements, the gates) is Armature's: that plan's Part A, and ADR-0070 (Architecture Decision Record; checks, hooks and gates).
+- Armature tracks nothing of Lint's (Armature's PR #312): this repo keeps its own state in `.claude/SESSION.md`, its log in `.claude/HISTORY.md`, and the work left to do in its GitHub issues.
+- `docs/plan.md` holds Lint's design and what building decided: §1 the steps and when each was built, §2 the decisions taken by Amos (a new one is numbered on), §3 the choices made in building, open to overrule, §4 the rules, their defaults and the reasons, §5 the seed's results reviewed, §6 and §7 the rehearsals of L2 and L3, §8 verification, §9 Lint's shape. Code, tests and Armature's records cite these sections by number: never renumber them; a new section goes at the end.
 - Read at the start: nothing else.
 
 ## Repository map
@@ -30,7 +31,7 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 - `src/follow.ts`, `src/modes.ts`, `src/report.ts`: L2's loop over the event feed, what `watch` and `serve` each check, and the runs they post.
 - `src/findings.ts`, `src/keep.ts`, `src/requirements.ts`: L3's suppression by a dismissal, `keep`, and `requirement set`, `revoke` and `requirements`.
 - `test/`: `fixtures.ts` (hand-built snapshots), `hub.ts` (a fake hub that remembers), the unit tests (`cli`, `engine`, `findings`, `follow`, `keep`, `requirements`) and `rules/`, one file per family; `seed.test.ts` and its reviewed snapshot in `__snapshots__/`, and the three `*.contract.test.ts`, which run only against a real hub (`docs/plan.md` §8).
-- `docs/plan.md`: what building decided (The repo, above).
+- `docs/plan.md`: Lint's design and what building decided (The repo, above).
 - `dist/`: the built `armature-lint.mjs`, ignored by git.
 - `.github/`: `workflows/ci.yml` (CI) and the issue templates, copies of `armature-practice/templates/`. `SECURITY.md`: the same.
 - `.claude/`: `SESSION.md`, `HISTORY.md`, and the skill's link (Where this repo's instructions live).
@@ -57,9 +58,8 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 ## Documents that follow a change
 
 - `README.md`: its status line when a step is built; the commands, options and exit statuses; the rules table; Development, when a test needs another hub or writes something new.
-- `docs/plan.md`: §1 when a step is built, §2 a decision, §3 a building choice, §4 a rule or a default, §5 when the seed snapshot changes (reviewed again, with a dated note), §8 a new test.
+- `docs/plan.md`: §1 when a step is built, §2 a decision, §3 a building choice, §4 a rule or a default, §5 when the seed snapshot changes (reviewed again, with a dated note), §8 a new test, §9 when Lint's shape changes.
 - `.github/workflows/ci.yml`'s header when a job changes.
-- Armature's `docs/lint-plan.md`: a dated note for a decision or a build that changes or narrows the design, and a status line for a step built, in an Armature pull request (as Armature's PR #215 did for decisions 16 to 19).
 
 ## Sessions
 
@@ -70,3 +70,4 @@ Nothing added.
 - **Never regenerate the seed snapshot** (`test/__snapshots__/seed.test.ts.snap`); review it again when the pin moves: it is L1's reviewed exit (`docs/plan.md` §5).
 - **Never run the real-hub tests without `CI=true`:** with it, a snapshot that does not match fails rather than being written (the comment in `ci.yml`), so the reviewed snapshot cannot be rewritten by a run.
 - **No rule or output groups hits by author:** Lint reports records, never people (Armature's ADR-0021; `README.md`).
+- **Never send Lint's status, plans or decisions to Armature:** not into its documents, its `SESSION.md` or a pull request there. Armature keeps only its own work (its PR #312, 2026-12-17), and a change here follows into this repo's documents alone. What Lint needs from the hub goes to Armature as a GitHub issue there, in the generic form a second client would share (`hub-client.md`, The boundary).

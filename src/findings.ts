@@ -1,6 +1,6 @@
 /**
- * Lint's hits and the `DesignFinding`s people keep about them (Armature's lint
- * plan §12). A hit becomes a design record only by a person's act: `keep`
+ * Lint's hits and the `DesignFinding`s people keep about them (`docs/plan.md`
+ * §9). A hit becomes a design record only by a person's act: `keep`
  * writes a finding naming the rule in an `ExternalRef` (`system: Other`,
  * `identifier: armature/lint:<rule>`). A deliberate exception is the same
  * finding with `status: Dismissed` and its `resolutionRationale` (constraint

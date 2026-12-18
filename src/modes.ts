@@ -1,6 +1,6 @@
 /**
- * What each command checks, on the hub it follows (Armature's lint plan §9 and
- * §12). The loop (`follow.ts`) is the same for both; a mode answers three
+ * What each command checks, on the hub it follows (Armature's lint plan §9;
+ * `docs/plan.md` §9). The loop (`follow.ts`) is the same for both; a mode answers three
  * questions for it: which branches to check in a sweep, what to run on a
  * branch's commit, and what to read again when requirements or branches change.
  *
