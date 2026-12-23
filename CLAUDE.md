@@ -34,7 +34,8 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 - `docs/plan.md`: Lint's design and what building decided (The repo, above).
 - `dist/`: the built `armature-lint.mjs`, ignored by git.
 - `.github/`: `workflows/ci.yml` (CI) and the issue templates, copies of `armature-practice/templates/`. `SECURITY.md`: the same.
-- `.claude/`: `SESSION.md`, `HISTORY.md`, and the skill's link (Where this repo's instructions live).
+- `.claude/`: `SESSION.md`, `HISTORY.md`, `settings.json` (the `SessionStart` hook that runs `scripts/session-start.sh`), and the skill's link (Where this repo's instructions live).
+- `orca.yaml`, `scripts/worktree-setup.sh`, `scripts/session-start.sh`: an Orca worktree's setup (install and build; no ports, database or archive step, and the script's header says why) and the session's start check, a wrapper over `armature-practice/scripts/session-preflight.sh`; each has a `--self-test`, run in CI's `check`. The facts behind them are `armature-practice/claude/tooling.md` § Orca.
 
 ## Build and test
 
@@ -48,7 +49,7 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 
 ## CI
 
-`.github/workflows/ci.yml`, the only workflow, its jobs described in its header: `check` (ESLint, typecheck, build, the tests that need no hub) and `contract` (TerminusDB v12.0.7 as a service, Armature checked out at the pin with its main seed, a hub on 3100 and a workspace hub on 3101 over the database `armature`, every test with `CI=true`). Its runs on `main`: `gh run list --workflow ci.yml --branch main`.
+`.github/workflows/ci.yml`, the only workflow, its jobs described in its header: `check` (ESLint, typecheck, build, the tests that need no hub, the two scripts' `--self-test`) and `contract` (TerminusDB v12.0.7 as a service, Armature checked out at the pin with its main seed, a hub on 3100 and a workspace hub on 3101 over the database `armature`, every test with `CI=true`). Its runs on `main`: `gh run list --workflow ci.yml --branch main`.
 
 ## Branches and commits
 

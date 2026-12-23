@@ -187,6 +187,8 @@ ARMATURE_ROLE=workspace ARMATURE_REMOTE_URL=http://localhost:3198 ARMATURE_WORKS
 
 A check run makes no commit, but the contract tests write, as the seed's designer, and reuse what they wrote: the test of `serve` registers `agent:lint/contract` and a requirement for it, Advisory and bound to the branch `lint-contract` alone, and commits once to that branch (two commits a run); the test of `keep` dismisses one hit on the branch `lint-keep-contract`, once, and on later runs checks that a second `keep` is refused; the test of `watch` makes the workspace `lint-watch` and commits once to it locally, never pushed. The seed test reads at the seed's own last commit and is not disturbed. `@armature/client` and `@armature/types` are pinned to an Armature commit in `package.json`; CI's contract job seeds that commit's main seed.
 
+In an Orca worktree, `orca.yaml` runs `scripts/worktree-setup.sh`, which installs and builds; the real-hub tests' database and hubs above are one for every worktree, so only one worktree runs them at a time. `bash scripts/worktree-setup.sh --self-test` and `bash scripts/session-start.sh --self-test` check the setup and the session's start check without reaching anything real.
+
 ## License
 
 MIT
