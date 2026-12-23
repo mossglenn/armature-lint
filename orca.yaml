@@ -1,0 +1,45 @@
+# Orca's defaults for a worktree of Lint (orca.dev/docs/model/orca-yaml), from armature-practice's
+# templates/orca.yaml; the facts behind each line are its claude/tooling.md, § Orca, and
+# armature-mcp's orca.yaml is the closest worked example (armature-practice GitHub issue #31).
+#
+# This repository is added to Orca as a plain git project, ~/Dev/armature-lint itself, never as a
+# member of a multi-repo project (armature-practice's practice.md, Branches item 2). Each workspace
+# is then one git worktree, and a session starts at its root, where Claude Code finds on its own
+# what it needs: CLAUDE.md and the practice it imports, the auto memory all worktrees share, and
+# the start check (.claude/settings.json, scripts/session-start.sh). The github-issues skill is one
+# personal link made once per machine (armature-practice's scripts/link-skill.sh). What is left for
+# this file is what git does not carry, which here is node_modules/ and dist/ only: so there is no
+# .worktreeinclude, nothing to carry, and no archive script, nothing outside the worktree to tidy
+# away (scripts/worktree-setup.sh says why).
+#
+# Committed, in a public repository: nothing here is secret, and nothing here needs one.
+#
+# A local setup script in Orca outranks this file without a word, so set Project Settings ->
+# Worktree hooks -> Advanced -> Command source -> "orca.yaml only" and approve the setup script
+# there, which the panel offers only once the primary checkout's main has this file. The other
+# settings this repository expects (Claude as the CLI, permissions Auto, merged-workspace cleanup
+# off, no branch prefix) are listed in tooling.md, § Orca.
+
+# Until setup finishes the worktree has no node_modules/, so an agent that started first would
+# find ESLint and the tests failing for want of an install and reason about the wrong thing.
+setupAgentStartupPolicy: wait-for-setup
+
+scripts:
+  # Read from the new worktree's copy of this file. Anchored on ORCA_WORKTREE_PATH so that a copy
+  # of the line run anywhere else fails rather than preparing the wrong tree.
+  setup: bash "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for setup}/scripts/worktree-setup.sh"
+
+# Read from the primary checkout's copy, so it takes effect once main has it. A session's start is
+# the shared practice's (practice.md, Sessions), so the linked item waits until the start has
+# reported; the session then names its branch for that work before its first edit.
+issueCommand: |
+  Start a new session. This workspace was created for {{artifact_url}}: after the start's report,
+  read it, say how you would approach it, and wait for my word before the first edit.
+
+# A tab gets none of Orca's path variables and opens in the worktree, which is the checkout. The
+# first tab has no command: the agent Orca launches at creation takes it. No tab starts the
+# real-hub tests' hubs: they are one pair for every worktree (CLAUDE.md, Build and test), started
+# by hand from Armature when a run needs them.
+defaultTabs:
+  - title: agent
+  - title: shell
