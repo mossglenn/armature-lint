@@ -2,6 +2,35 @@
 
 One entry per session, newest first, never trimmed (`practice.md` § Sessions). Read only when `SESSION.md` points here, or when no decision record or document says why something is as it is.
 
+## 2026-12-23 (Orca worktree setup and the start check; PR #28)
+
+**Where things stood at the close.** **After L3, 2026-12-23; `main` at `2e55d84`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live. Since PR #28 a fresh Orca worktree installs and builds itself (`orca.yaml`, `scripts/worktree-setup.sh`), and every session's start runs the shared start check (`scripts/session-start.sh`).
+
+### Done
+
+- **Lint's part of `armature-practice` GitHub issue #31** (PR #28, merged as `56690e5` to `2e55d84`): `orca.yaml` and `scripts/worktree-setup.sh` (install with `--frozen-lockfile`, then build; refuses the primary checkout, a subdirectory, another repository's worktree and a missing `pnpm`); `scripts/session-start.sh`, a wrapper over `armature-practice/scripts/session-preflight.sh`, run by `.claude/settings.json` as a `SessionStart` hook; both `--self-test`s in CI's `check`; `CLAUDE.md`'s map and CI section, and a paragraph in README's Development.
+- **The fresh-workspace run** (`orca worktree create --setup run` from `main` at `2e55d84`): the runner held the committed line, a `Setup` tab ran it (install 0.9 s, then the build), the `agent` and `shell` tabs came from `orca.yaml` and `shell` opened in the checkout; the start check reported nothing missing; ESLint, `tsc`, the tests (110 passed, 8 skipped for want of a hub) and `armature-lint rules` passed, and the tree stayed clean. `orca worktree rm --run-hooks` removed it; `git branch -d` from the primary checkout deleted its branch.
+- **`armature-practice` GitHub issue #31:** a comment with the results, and Lint's box ticked; the issue stays open for `armature-a4l` and `armature-practice`.
+
+### Session notes
+
+- The start found no start check here (so none ran) and, run by hand, the shared one reported this worktree had no `node_modules`: no setup had ever run in it.
+- Setup took armature-mcp's shape and the start check Quiver's, since Lint, like armature-mcp, ignores only `node_modules/` and `dist/` and shares one hub across worktrees.
+- Each self-test was seen to fail with its guard broken. The first mutation (renaming the primary checkout's case) was too weak, since the primary checkout then fell to the "not a checkout" refusal and was still refused; letting it through as a worktree was caught.
+- Amos's "confirm and merge" came before anything was built, and was taken as the word for the whole plan through the merge.
+- The primary checkout's `main` was fast-forwarded at the merge, rather than left for the next session's start, since Orca reads `orca.yaml` from there and the panel offers "orca.yaml only" only once it has it.
+
+### Facts from 2026-12-23 worth keeping
+
+- Orca writes a workspace's generated setup runner to `.git/worktrees/<name>/orca/setup-runner.sh` in the primary checkout (seen here; not in `tooling.md`).
+- Before the panel was touched, armature-lint's stored `hookSettings` read `mode: auto`, empty `scripts` and `setupAgentStartupPolicy: start-immediately`, and the committed setup ran, as in CoQui's and armature-ledger's runs (the comment on `armature-practice` GitHub issue #31).
+
+### Decisions taken
+
+- No hub, database or ports per worktree: the contract tests write and reuse named things, so ports alone would not separate two worktrees; the start check notes the shared hub in every worktree (`scripts/worktree-setup.sh`'s header).
+- Setup refuses the primary checkout, where a person chooses when to install and build (the same header).
+- The start check's branch globs are `l[0-9]*/?*`, `review/?*` and `docs/?*`; `ci/` waits for What's Next 5 (`scripts/session-start.sh`).
+
 ## 2026-12-18 (start only; no work taken up)
 
 **Where things stood at the close.** **After L3, 2026-12-18; `main` at `bc4eb4f`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live.
