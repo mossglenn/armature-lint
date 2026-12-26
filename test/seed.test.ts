@@ -1,6 +1,6 @@
 /**
  * Lint against a real hub serving Armature's main seed (`scripts/seed_data.js`,
- * 71 documents at its fifth commit), when `ARMATURE_HUB_URL` names one; skipped
+ * 72 documents at its fifth commit), when `ARMATURE_HUB_URL` names one; skipped
  * otherwise. The snapshot under `__snapshots__` is the reviewed answer to the
  * plan's L1 exit question, whether the defaults are quiet on the seed: every
  * line in it is a gap the seed holds on purpose (docs/plan.md §5). A change to
@@ -33,9 +33,12 @@ describe.skipIf(!hubUrl)('the main seed', () => {
     seed = commits.slice(at).map((c) => c.commit);
   });
 
-  it('loads 71 documents and every module at one commit', async () => {
+  it('loads 72 documents and every module at one commit', async () => {
     const snapshot = await loadSnapshot(client, { ref: seed[0]! });
-    expect(snapshot.documents).toHaveLength(71);
+    // 71 of the seed's own and, since Armature 0.3.0, the InstanceRule a new instance starts with,
+    // BranchesNeedOwners (Armature's ADR-0090), which no rule reads (docs/plan.md §5, note of 2026-12-26).
+    expect(snapshot.documents).toHaveLength(72);
+    expect(snapshot.documents.filter((d) => d['@type'] === 'InstanceRule')).toHaveLength(1);
     expect(Object.keys(snapshot.content).sort()).toEqual(['Module/ai-in-learning-design', 'Module/how-ai-works', 'Module/risks-and-ethics']);
     expect(snapshot.coverage.modules).toHaveLength(3);
   });
