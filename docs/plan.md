@@ -105,6 +105,7 @@ For the prerequisite rules (`rules/prereq.ts`, `load.ts`; the reasons are at the
 For the linter (`eslint.config.mjs`; §2, decision 20):
 
 - **ESLint 10, not Quiver's 9.39.0.** ESLint no longer supports 9.39.0 and pnpm marks it deprecated on install; typescript-eslint 8.72.1, the version Quiver pins, supports 10. A new setup takes the supported line.
+- **`noUncheckedIndexedAccess` is on** (2026-12-26, GitHub issue #16; `tsconfig.json`): every indexed read is `T | undefined`, so the `!` written on them, which decision 20's type-checked trial flagged as needless with the setting off, is now what the compiler asks for. The code held to it already: turned on, it flagged nothing, and a read planted without a `!` failed the type check.
 
 For saying which Armature Lint works with (2026-12-26, GitHub issue #22; `src/compat.ts`):
 
