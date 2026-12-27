@@ -6,6 +6,17 @@
 # and their checksums. Its notes say which Armature this version works with, as the built file's
 # --version says it (src/compat.ts). A rehearsal is drafted as a prerelease.
 #
+# Two jobs, so that the token that can write is never in a job that runs code from outside:
+#
+#   build    read-only (contents: read, and checkout keeps no credential). It runs the
+#            dependencies pnpm installs and the third-party pnpm action, pinned by commit, and
+#            hands the files and the notes on as an artifact.
+#   release  contents: write. It runs no dependency, checks nothing out, and only drafts the
+#            release from the build's artifact with gh.
+#
+# Each value a later step trusts is assigned before it is written out, so a refusal stops the job:
+# bash -e ignores a failure inside echo "kind=$(...)", and the tag would go on as a release.
+#
 # The release is a draft: a person reads it and publishes it. Nothing goes to npm (decision 21).
 # The contract tests are not run again here: the tag is on main, where CI's contract job ran them.
 name: Release
@@ -15,19 +26,28 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      kind: ${{ steps.tag.outputs.kind }}
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: The tag and package.json name one version
         id: tag
         run: |
-          echo "kind=$(bash scripts/release-tag.sh "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
-          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: pnpm/action-setup@v4
+          kind=$(bash scripts/release-tag.sh "$GITHUB_REF_NAME")
+          version=$(node -p "require('./package.json').version")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -38,33 +58,58 @@ jobs:
       - run: pnpm test
       - run: pnpm run build
       - name: The built file runs, and says its version
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
           out=$(node dist/armature-lint.mjs --version)
           echo "$out"
-          [ "$(echo "$out" | head -1)" = "armature-lint ${{ steps.tag.outputs.version }}" ]
-      - name: Draft the release
+          [ "$(echo "$out" | head -1)" = "armature-lint $VERSION" ]
+      - name: The files and the notes
         env:
-          GH_TOKEN: ${{ github.token }}
-          KIND: ${{ steps.tag.outputs.kind }}
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           mkdir -p release
           cp dist/armature-lint.mjs serve/compose.yml release/
           (cd release && sha256sum armature-lint.mjs compose.yml > SHA256SUMS)
           works=$(node dist/armature-lint.mjs --version | sed -n 2p)
-          cat > notes.md <<NOTES
+          [ -n "$works" ]
+          cat > release/notes.md <<NOTES
           Lint $VERSION. $works
 
           - \`armature-lint.mjs\`: the command line, one file with nothing to install beside it. In Armature Desktop's Tools list: \`armature-node /absolute/path/to/armature-lint.mjs watch\`. Anywhere with Node 22 or later: \`node armature-lint.mjs run\`.
           - \`compose.yml\`: runs \`serve\` beside an Armature instance, with \`armature-lint.mjs\` in the same folder.
           - \`SHA256SUMS\`: the two files' checksums.
 
-          The README's "Installing" says how to set up each: https://github.com/${{ github.repository }}/blob/$GITHUB_REF_NAME/README.md#installing
+          The README's "Installing" says how to set up each: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#installing
           NOTES
-          title="Lint $VERSION"
-          flags=(--draft --verify-tag --notes-file notes.md)
-          if [ "$KIND" = prerelease ]; then
-            title="Lint $VERSION, rehearsal ${GITHUB_REF_NAME##*.}"
-            flags+=(--prerelease)
-          fi
-          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --title "$title" release/armature-lint.mjs release/compose.yml release/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ needs.build.outputs.kind }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          case "$KIND" in
+            release) title="Lint $VERSION" extra=() ;;
+            prerelease) title="Lint $VERSION, rehearsal ${GITHUB_REF_NAME##*.}" extra=(--prerelease) ;;
+            *) echo "The build named no release kind (\"$KIND\"); nothing is drafted." >&2; exit 1 ;;
+          esac
+          [ -n "$VERSION" ]
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$title" --notes-file release/notes.md "${extra[@]}" \
+            release/armature-lint.mjs release/compose.yml release/SHA256SUMS
