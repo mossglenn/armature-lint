@@ -1,0 +1,45 @@
+# armature-lint serve, beside an Armature instance (docs/plan.md §2, decision 22).
+#
+# Armature's own arrangement for a client on the instance's server (its docs/deployment.md, "A
+# client on the same server" and "Required checks and a check service"): a compose file of the
+# client's own, whose service joins the instance's front network, `armature`, as an external
+# network, publishes no port, and calls the hub by its service name. The released file runs in the
+# official Node image, mounted read-only, so a release is one file for Armature Desktop and for
+# this: no Lint image and no registry.
+#
+# In a folder of its own on the server, beside this file: armature-lint.mjs from the same release,
+# and a .env with exactly one identity (README.md, "Installing"):
+#
+#   ARMATURE_USER=agent:lint/service      under the instance's header resolver
+#   ARMATURE_TOKEN=<the service's token>  under oidc, and then no ARMATURE_USER: a token sent with
+#                                         Armature-User is a relay, written as that person
+#
+# Start it after the instance, which makes the network: docker compose up -d. To update, replace
+# armature-lint.mjs with the new release's and run docker compose restart lint, which mounts the
+# new file: up -d alone sees no change to this file and leaves the container as it is, and a
+# running container does not follow a file replaced under it. The logs are docker compose logs lint.
+name: armature-lint
+
+services:
+  lint:
+    # Node 22, the version Lint is built for (package.json's engines), at a pinned tag, moved by
+    # hand when Lint moves it.
+    image: node:22.24.0-alpine3.24
+    command: ["node", "/lint/armature-lint.mjs", "serve"]
+    restart: unless-stopped
+    # tini as PID 1 forwards Docker's SIGTERM, on which serve stops (src/bin.ts).
+    init: true
+    read_only: true
+    user: node
+    volumes:
+      - ./armature-lint.mjs:/lint/armature-lint.mjs:ro
+    environment:
+      - ARMATURE_HUB_URL=${ARMATURE_HUB_URL:-http://hub:3100}
+      # Empty is unset: Lint sends neither header for an empty value.
+      - ARMATURE_USER=${ARMATURE_USER:-}
+      - ARMATURE_TOKEN=${ARMATURE_TOKEN:-}
+    networks: [armature]
+
+networks:
+  armature:
+    external: true
