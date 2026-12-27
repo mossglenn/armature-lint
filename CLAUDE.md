@@ -25,7 +25,7 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 
 ## Repository map
 
-- `src/cli.ts`: the command line, its options, `HUB_REVISION`; `src/bin.ts` its entry. `src/load.ts`: every read of the hub, all at the export's commit.
+- `src/cli.ts`: the command line, its options, `HUB_REVISION`; `src/bin.ts` its entry; `src/compat.ts`: whether a hub serves `HUB_REVISION`, asked before every command, and `ARMATURE_RANGE`, the releases Lint says it works with. `src/load.ts`: every read of the hub, all at the export's commit.
 - `src/engine.ts`, `src/policy.ts`, `src/graph.ts`, `src/format.ts`, `src/types.ts`, `src/index.ts`: the engine, the policy file (the shape of a requirement's `params`), the graph built from the export, the printed result, the types, the package's exports.
 - `src/rules/`: the catalog, one file per family (`coverage`, `alignment`, `order`, `review`, `orphan`, `prereq`), each with its reasoning at the top.
 - `src/follow.ts`, `src/modes.ts`, `src/report.ts`: L2's loop over the event feed, what `watch` and `serve` each check, and the runs they post.

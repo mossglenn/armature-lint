@@ -9,7 +9,8 @@
     "skipLibCheck": true,
     "types": ["node"],
     "verbatimModuleSyntax": false,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "resolveJsonModule": true
   },
   "include": ["src", "test", "vitest.config.ts"]
 }
