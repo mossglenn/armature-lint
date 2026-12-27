@@ -10,17 +10,31 @@ Soft design rules for a learning design kept in an [Armature](https://github.com
 
 Lint decides by the hub's API revision, not by these numbers. Every command that reaches a hub first asks which revisions it serves, and stops with exit status 2 when it does not serve the one Lint asks for, saying whether to update the hub (an instance, by its administrator, or Armature Desktop) or Lint.
 
+## Installing
+
+A release is one file, `armature-lint.mjs`, with nothing to install beside it. Each [release](https://github.com/mossglenn/armature-lint/releases) also carries `compose.yml`, which runs `serve` beside an instance, and `SHA256SUMS` (`sha256sum -c SHA256SUMS` in the folder you downloaded them to). Nothing is published to npm (`docs/plan.md` §2, decisions 21 and 22).
+
+- **Beside Armature Desktop** (`watch`, below): put `armature-lint.mjs` in a folder that stays, such as `~/Applications/armature-lint/`, and on the program's Tools page add the command with the file's full path, `armature-node /Users/you/Applications/armature-lint/armature-lint.mjs watch`. `armature-node` is the program's own Node, so nothing else is needed, and the list has no `PATH`, so the path is spelled out. The program gives it the hub's address, you and the pairing key. To update, replace the file; the next time the program starts the tool, it runs the new one.
+- **Beside an instance** (`serve`, below): on the instance's server, in a folder of its own, put `armature-lint.mjs` and `compose.yml` from the same release, and a `.env` with exactly one identity:
+
+  ```sh
+  ARMATURE_USER=agent:lint/service          # under the instance's header resolver
+  # ARMATURE_TOKEN=<the service's token>    # under oidc instead, with no ARMATURE_USER: a token sent with
+  #                                         # Armature-User is a relay, written as that person
+  ```
+
+  Register its agent and write a requirement first ("Beside a remote: `serve`"), then, once the instance is up, `docker compose up -d`. It runs the file in the official Node image, joins the instance's network `armature`, publishes no port and calls the hub as `http://hub:3100`, as Armature's `docs/deployment.md` sets out for a client on the same server. Its log is `docker compose logs lint`. To update, replace `armature-lint.mjs` and run `docker compose restart lint`, which mounts the new file: `up -d` alone sees no change to `compose.yml` and leaves the container running the old one.
+- **Anywhere else**, for `run`, `keep` and the requirements: Node 22 or later, and `node armature-lint.mjs …`.
+
 ## Running it
 
-Needs Node 22 or later, pnpm 10 (`corepack enable` gives it), and a hub to read.
+Needs Node 22 or later and a hub to read. The examples run the released file; from a checkout, `pnpm run build` writes the same file as `dist/armature-lint.mjs` (Development, below).
 
 ```sh
-pnpm install
-pnpm run build                                # → dist/armature-lint.mjs
-node dist/armature-lint.mjs run               # main on http://localhost:3100
-node dist/armature-lint.mjs run --branch amos_unit-3 --event merge --base main
-node dist/armature-lint.mjs rules             # the catalog with its defaults
-node dist/armature-lint.mjs --version         # Lint's version, and the Armature it works with
+node armature-lint.mjs run               # main on http://localhost:3100
+node armature-lint.mjs run --branch amos_unit-3 --event merge --base main
+node armature-lint.mjs rules             # the catalog with its defaults
+node armature-lint.mjs --version         # Lint's version, and the Armature it works with
 ```
 
 ```
@@ -52,7 +66,7 @@ Beside a desktop (workspace) hub, `watch` follows the hub's event feed and posts
 
 ```sh
 ARMATURE_HUB_URL=http://localhost:3101 ARMATURE_USER=you@example.edu ARMATURE_LOCAL_TOKEN=<the pairing key> \
-  node dist/armature-lint.mjs watch [--policy FILE]
+  node armature-lint.mjs watch [--policy FILE]
 ```
 
 ```
@@ -79,8 +93,8 @@ lint: you_unit-3 at 42d722d9…, as a commit: pass, 8 for information
 On a remote hub, `serve` is the reporter a `CheckRequirement` names. It follows the feed and, for each branch a Lint requirement binds a merge from, checks the head as a merge under that requirement's `params` and posts the run the merge gate reads. A push arrives as several commits and is checked once, at its last.
 
 ```sh
-ARMATURE_HUB_URL=http://hub:3100 ARMATURE_USER=agent:lint/service node dist/armature-lint.mjs serve   # header resolver
-ARMATURE_HUB_URL=https://api.example.edu ARMATURE_TOKEN=<the service's token> node dist/armature-lint.mjs serve   # oidc
+ARMATURE_HUB_URL=http://hub:3100 ARMATURE_USER=agent:lint/service node armature-lint.mjs serve   # header resolver
+ARMATURE_HUB_URL=https://api.example.edu ARMATURE_TOKEN=<the service's token> node armature-lint.mjs serve   # oidc
 ```
 
 Setting it up, once, by an administrator or a maintainer of `main`:
@@ -95,8 +109,8 @@ Setting it up, once, by an administrator or a maintainer of `main`:
 A hit is not part of the design record until a person keeps it. `keep` names the hit by its rule and record, as `run --verbose` prints them, lints the branch's head again to find it, and writes one `DesignFinding` as you:
 
 ```sh
-node dist/armature-lint.mjs keep --rule coverage.uncovered --subject LearningObjective/describe-model-training --branch amos_unit-3
-node dist/armature-lint.mjs keep --rule coverage.uncovered --subject LearningObjective/describe-model-training --branch amos_unit-3 \
+node armature-lint.mjs keep --rule coverage.uncovered --subject LearningObjective/describe-model-training --branch amos_unit-3
+node armature-lint.mjs keep --rule coverage.uncovered --subject LearningObjective/describe-model-training --branch amos_unit-3 \
   --dismiss "Assessed by the capstone project, outside the item bank."
 ```
 
@@ -109,10 +123,10 @@ The first writes an Open finding; the second a Dismissed one, with your reason. 
 What a merge requires is a `CheckRequirement` on `main`, written by a maintainer of the branch it binds (an administrator for a locked one). Lint writes its own with your credential:
 
 ```sh
-node dist/armature-lint.mjs requirement set --check lint/team --level Required --policy team.json \
+node armature-lint.mjs requirement set --check lint/team --level Required --policy team.json \
   --rationale "No objective reaches main unassessed"
-node dist/armature-lint.mjs requirement set --check lint/floor --level Required --locked --policy floor.json --rationale "…"
-node dist/armature-lint.mjs requirement revoke --check lint/team --rationale "Replaced by lint/floor"
+node armature-lint.mjs requirement set --check lint/floor --level Required --locked --policy floor.json --rationale "…"
+node armature-lint.mjs requirement revoke --check lint/team --rationale "Replaced by lint/floor"
 ```
 
 `--policy` is a policy file (below), checked before it is sent; `--reporter` is the agent whose runs count, `agent:lint/service` by default; `--branch` the merge target (`main` when absent) and `--from-prefix` the sources it binds (every source when absent). Writing the same check, branch and prefix again replaces the requirement; revoking keeps it on the record with your reason. Lint writes only checks named `lint` or `lint/…`, and only on a remote: your own requirements on the desktop are the program's Settings to write.
@@ -120,7 +134,7 @@ node dist/armature-lint.mjs requirement revoke --check lint/team --rationale "Re
 Each requirement is its own check run, and the gate needs every Required one to pass; Lint never folds one requirement's policy into another's. `requirements` shows what they add up to for a merge:
 
 ```sh
-node dist/armature-lint.mjs requirements --target main --from amos_unit-3
+node armature-lint.mjs requirements --target main --from amos_unit-3
 ```
 
 ```
@@ -172,7 +186,11 @@ Lint reports records, never people: no rule or output groups hits by author (Arm
 
 ## Development
 
+Needs Node 22 or later and pnpm 10 (`corepack enable` gives it).
+
 ```sh
+pnpm install
+pnpm run build                                # → dist/armature-lint.mjs, the file a release carries
 pnpm run lint                                 # ESLint over the repo's code; it reports, and rewrites nothing
 pnpm run typecheck
 pnpm test                                     # the rules, the engine, the command line, watch and serve against fake hubs
@@ -195,6 +213,8 @@ ARMATURE_ROLE=workspace ARMATURE_REMOTE_URL=http://localhost:3198 ARMATURE_WORKS
 A check run makes no commit, but the contract tests write, as the seed's designer, and reuse what they wrote: the test of `serve` registers `agent:lint/contract` and a requirement for it, Advisory and bound to the branch `lint-contract` alone, and commits once to that branch (two commits a run); the test of `keep` dismisses one hit on the branch `lint-keep-contract`, once, and on later runs checks that a second `keep` is refused; the test of `watch` makes the workspace `lint-watch` and commits once to it locally, never pushed. The seed test reads at the seed's own last commit and is not disturbed. `@armature/client` and `@armature/types` are pinned to an Armature commit in `package.json`; CI's contract job seeds that commit's main seed.
 
 In an Orca worktree, `orca.yaml` runs `scripts/worktree-setup.sh`, which installs and builds; the real-hub tests' database and hubs above are one for every worktree, so only one worktree runs them at a time. `bash scripts/worktree-setup.sh --self-test` and `bash scripts/session-start.sh --self-test` check the setup and the session's start check without reaching anything real.
+
+A release is drafted by `.github/workflows/release.yml` when a tag `v<version>` is pushed from `main`, or `v<version>-rehearsal.<n>` for a rehearsal, drafted as a prerelease. `scripts/release-tag.sh` refuses a tag whose version is not `package.json`'s (`--self-test` runs its cases); the workflow runs the checks, builds the file, checks that its `--version` names the tag's version, and drafts the release with `armature-lint.mjs`, `serve/compose.yml` and `SHA256SUMS`, its notes saying which Armature it works with. A person reads the draft and publishes it.
 
 ## License
 

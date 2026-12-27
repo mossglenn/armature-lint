@@ -1,0 +1,70 @@
+# Lint's release (GitHub issue #21; docs/plan.md §2, decisions 21 and 22).
+#
+# On a tag v<version>, or v<version>-rehearsal.<n>, pushed by hand from main: refuse a tag that
+# does not match package.json (scripts/release-tag.sh), run the checks CI's check job runs, build
+# the one file, and draft a release with it, the compose file that runs serve beside an instance,
+# and their checksums. Its notes say which Armature this version works with, as the built file's
+# --version says it (src/compat.ts). A rehearsal is drafted as a prerelease.
+#
+# The release is a draft: a person reads it and publishes it. Nothing goes to npm (decision 21).
+# The contract tests are not run again here: the tag is on main, where CI's contract job ran them.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag and package.json name one version
+        id: tag
+        run: |
+          echo "kind=$(bash scripts/release-tag.sh "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run build
+      - name: The built file runs, and says its version
+        run: |
+          out=$(node dist/armature-lint.mjs --version)
+          echo "$out"
+          [ "$(echo "$out" | head -1)" = "armature-lint ${{ steps.tag.outputs.version }}" ]
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ steps.tag.outputs.kind }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          mkdir -p release
+          cp dist/armature-lint.mjs serve/compose.yml release/
+          (cd release && sha256sum armature-lint.mjs compose.yml > SHA256SUMS)
+          works=$(node dist/armature-lint.mjs --version | sed -n 2p)
+          cat > notes.md <<NOTES
+          Lint $VERSION. $works
+
+          - \`armature-lint.mjs\`: the command line, one file with nothing to install beside it. In Armature Desktop's Tools list: \`armature-node /absolute/path/to/armature-lint.mjs watch\`. Anywhere with Node 22 or later: \`node armature-lint.mjs run\`.
+          - \`compose.yml\`: runs \`serve\` beside an Armature instance, with \`armature-lint.mjs\` in the same folder.
+          - \`SHA256SUMS\`: the two files' checksums.
+
+          The README's "Installing" says how to set up each: https://github.com/${{ github.repository }}/blob/$GITHUB_REF_NAME/README.md#installing
+          NOTES
+          title="Lint $VERSION"
+          flags=(--draft --verify-tag --notes-file notes.md)
+          if [ "$KIND" = prerelease ]; then
+            title="Lint $VERSION, rehearsal ${GITHUB_REF_NAME##*.}"
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --title "$title" release/armature-lint.mjs release/compose.yml release/SHA256SUMS

@@ -33,9 +33,10 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 - `test/`: `fixtures.ts` (hand-built snapshots), `hub.ts` (a fake hub that remembers), the unit tests (`cli`, `engine`, `findings`, `follow`, `keep`, `requirements`) and `rules/`, one file per family; `seed.test.ts` and its reviewed snapshot in `__snapshots__/`, and the three `*.contract.test.ts`, which run only against a real hub (`docs/plan.md` §8).
 - `docs/plan.md`: Lint's design and what building decided (The repo, above).
 - `dist/`: the built `armature-lint.mjs`, ignored by git.
-- `.github/`: `workflows/ci.yml` (CI) and the issue templates, copies of `armature-practice/templates/`. `SECURITY.md`: the same.
+- `.github/`: `workflows/ci.yml` (CI), `workflows/release.yml` (a release, drafted on a `v<version>` tag) and the issue templates, copies of `armature-practice/templates/`. `SECURITY.md`: the same.
 - `.claude/`: `SESSION.md`, `HISTORY.md`, `settings.json` (the `SessionStart` hook that runs `scripts/session-start.sh`), and the skill's link (Where this repo's instructions live).
-- `orca.yaml`, `scripts/worktree-setup.sh`, `scripts/session-start.sh`: an Orca worktree's setup (install and build; no ports, database or archive step, and the script's header says why) and the session's start check, a wrapper over `armature-practice/scripts/session-preflight.sh`; each has a `--self-test`, run in CI's `check`. The facts behind them are `armature-practice/claude/tooling.md` § Orca.
+- `orca.yaml`, `scripts/worktree-setup.sh`, `scripts/session-start.sh`: an Orca worktree's setup (install and build; no ports, database or archive step, and the script's header says why) and the session's start check, a wrapper over `armature-practice/scripts/session-preflight.sh`; each has a `--self-test`, run in CI's `check`.
+- `serve/compose.yml`, `scripts/release-tag.sh`: what a release carries for `serve` beside an instance (the released file in the official Node image; `docs/plan.md` §2, decision 22), and the check that a tag names `package.json`'s version, with a `--self-test` run in CI's `check`. The facts behind them are `armature-practice/claude/tooling.md` § Orca.
 
 ## Build and test
 
@@ -49,7 +50,7 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 
 ## CI
 
-`.github/workflows/ci.yml`, the only workflow, its jobs described in its header: `check` (ESLint, typecheck, build, the tests that need no hub, the two scripts' `--self-test`) and `contract` (TerminusDB v12.0.7 as a service, Armature checked out at the pin with its main seed, a hub on 3100 and a workspace hub on 3101 over the database `armature`, every test with `CI=true`). Its runs on `main`: `gh run list --workflow ci.yml --branch main`.
+`.github/workflows/ci.yml`, its jobs described in its header: `check` (ESLint, typecheck, build, the tests that need no hub, the three scripts' `--self-test`, Docker's reading of `serve/compose.yml`) and `contract` (TerminusDB v12.0.7 as a service, Armature checked out at the pin with its main seed, a hub on 3100 and a workspace hub on 3101 over the database `armature`, every test with `CI=true`). Its runs on `main`: `gh run list --workflow ci.yml --branch main`. `.github/workflows/release.yml` runs on a pushed tag `v<version>` or `v<version>-rehearsal.<n>`, its steps in its header: it drafts a release, and a person publishes it. Pushing a tag is outward-facing: only on Amos's word.
 
 ## Branches and commits
 
@@ -60,7 +61,7 @@ Lint: soft design rules for a learning design kept in an Armature hub, such as o
 
 - `README.md`: its status line when a step is built; the commands, options and exit statuses; the rules table; Development, when a test needs another hub or writes something new.
 - `docs/plan.md`: §1 when a step is built, §2 a decision, §3 a building choice, §4 a rule or a default, §5 when the seed snapshot changes (reviewed again, with a dated note), §8 a new test, §9 when Lint's shape changes.
-- `.github/workflows/ci.yml`'s header when a job changes.
+- `.github/workflows/ci.yml`'s header when a job changes, and `release.yml`'s when a release's steps or files do.
 
 ## Sessions
 
