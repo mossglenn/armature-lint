@@ -2,6 +2,44 @@
 
 One entry per session, newest first, never trimmed (`practice.md` § Sessions). Read only when `SESSION.md` points here, or when no decision record or document says why something is as it is.
 
+## 2026-12-26 (Lint 0.1.0's release work: the pin at 0.3.0, the compatibility check, `noUncheckedIndexedAccess`, the release workflow and its rehearsal; PRs #29 to #32)
+
+**Where things stood at the close.** **Releasing 0.1.0, 2026-12-26; `main` at `bb21a48`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). `@armature/client` and `@armature/types` are pinned at Armature `79fa30b`, the tag `v0.3.0` (PR #29). Lint says which Armature it works with (0.3.0 or later, before 0.4.0) and stops at a hub it does not fit before every command (PR #30, `src/compat.ts`), and type-checks with `noUncheckedIndexedAccess` (PR #31). A tag `v<version>` drafts a release with the one file, `serve`'s compose file and their checksums, and a person publishes it (PR #32; §2, decisions 21 and 22: no npm, `serve` as the released file in the official Node image); it was rehearsed as `v0.1.0-rehearsal.1`, whose draft is unpublished, and `v0.1.0` is not yet tagged. This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live. Since PR #28 a fresh Orca worktree installs and builds itself (`orca.yaml`, `scripts/worktree-setup.sh`), and every session's start runs the shared start check (`scripts/session-start.sh`).
+
+### Done
+
+- **GitHub issue #23, the pin at Armature 0.3.0** (PR #29, `ffea1b3`): `79fa30b`, the tag `v0.3.0`; `docs/client-changes.md` read from 2026-11-30 through 2026-12-23, none of it changing what Lint sends (`serve` posts under its own credential, so the 2026-12-16 `onBehalfOf` does not touch it). The seed test expects 72 documents and one `InstanceRule` (`BranchesNeedOwners`, ADR-0090, read by no rule); the snapshot held (`docs/plan.md` §5, note of 2026-12-26). 118 of 118 against hubs built from 0.3.0; CI's `contract` passed at the pin. Boxes 1 and 2 ticked; #23 closed at the close, its Desktop step moved to #17.
+- **#22, the compatibility check** (PR #30, `d0dbcdd`): `src/compat.ts` (`ARMATURE_RANGE`, `checkHub` before every command through `connect()`), `--version` from `package.json`, README's "Which Armature it works with", plan §3 and §8. 131 of 131 with real hubs; with the check removed, the six too-old and no-discovery tests failed (the too-new ones pass through `describe()`'s mapping of the hub's 400, as expected). The release-notes half moved to #21.
+- **#16, `noUncheckedIndexedAccess`** (PR #31, `91ae883`): 0 errors; a planted `xs[0].length` gave TS2532.
+- **#21, publishing** (PR #32, `bd621e8` and `bb21a48`): decisions 21 and 22 from a decision page; `.github/workflows/release.yml`, `scripts/release-tag.sh` (`--self-test`, 14 cases), `serve/compose.yml`, README's "Installing" (examples now run the released file), CI's `check` running the self-test and `docker compose config`, `CLAUDE.md`, plan §3 and §8. Rehearsed: the tag `v0.1.0-rehearsal.1` at `bb21a48`, run 52033786692, a draft prerelease with three files; downloaded outside any checkout, the checksums held, `--version` ran on Node 22 and in the pinned image, and the file is byte for byte a local build of `bb21a48`. Closed with a comment.
+- **Armature's GitHub issue #404**, "Claim the `@armature` scope on npm", filed on Amos's note on decision 21.
+
+### Session notes
+
+- Amos accepted the recommended order (#23, #22, #16, #21, #8) and the prefix `release/<topic>`; #22 and #16 were stacked on the branch below them, each rebased `--onto origin/main` with a tree check after the lower one merged, and each pull request opened only then (`tooling.md`).
+- #21's two choices went on a decision page ("Lint 0.1.0 publishing: 2 decisions"); both were taken as recommended, the npm one with a note to start claiming the scope.
+- An automated security review of the first `release.yml` found two real faults, both fixed in PR #32's second commit: the job that could write ran what pnpm installs and an unpinned third-party action, and `echo "kind=$(…)"` hid the tag script's refusal from `bash -e`, so a tag of the wrong version would have been drafted as a release. The second was reproduced before it was fixed; the local simulation had not tried a refusal through the step, which is why it was missed.
+- The rehearsal tag was pushed on Amos's word after the merge; its draft is left unpublished until `v0.1.0`.
+
+### Facts from 2026-12-26 worth keeping
+
+- A 0.3.0 hub asked for a revision older than its oldest answers 400 `unsupported_version` on every route, `/discover` too; asked for a newer one, reads go through under its own revision and only writes are refused. So before #22 a hub too old for Lint was linted silently (plan §3).
+- Someone holds the `armature` scope on npm: the registry's `/-/org/armature/package` answers 200 `{}`, a made-up scope 404 "Scope not found" (plan §2, decision 21). npmjs.com's pages answer 403 to this machine, the control too.
+- On Docker Desktop a running container loses a file replaced under its bind mount (the path reads as missing), and a restart or a new container mounts the new one; so `serve` is updated with `docker compose restart lint` (plan §3).
+- esbuild's bundle is reproducible across machines: the file GitHub's runner built for the rehearsal equals this Mac's build of the same commit, so `SHA256SUMS` can be checked against a checkout of the tag.
+- `pnpm/action-setup`'s `v4` tag is annotated and points at `b906aff`, which is `v4.3.0`; both workflows now pin it there.
+
+### Decisions taken
+
+- `docs/plan.md` §2, decision 21: no npm for 0.1.0; reopened when a second tool wants the engine as a library or someone asks for `npx`.
+- §2, decision 22: `serve` beside an instance is the released file in the official Node image, by the compose file the release carries.
+- §3, for saying which Armature Lint works with (PR #30) and for publishing (PR #32): a tag drafts and a person publishes; the notes take the range from `--version`; the compose file sets no identity; the write token is never beside code from outside; `restart` for an update.
+- The branch prefix `release/<topic>`, by Amos on 2026-12-26: into `CLAUDE.md` with What's Next 5.
+
+### Moved from SESSION.md
+
+- What's Next 6 (#16) done; the hand-off's line on Orca's "orca.yaml only" setting, dropped as stale; the line on `orca-workspace-uupdate`'s reset, carried out by its own session's start.
+
 ## 2026-12-23 (Orca worktree setup and the start check; PR #28)
 
 **Where things stood at the close.** **After L3, 2026-12-23; `main` at `2e55d84`.** L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). Lint is not released. `@armature/client` and `@armature/types` are pinned at Armature `61fd313`. This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live. Since PR #28 a fresh Orca worktree installs and builds itself (`orca.yaml`, `scripts/worktree-setup.sh`), and every session's start runs the shared start check (`scripts/session-start.sh`).
