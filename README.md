@@ -4,6 +4,12 @@ Soft design rules for a learning design kept in an [Armature](https://github.com
 
 **Status: L3** (2026-11-30). The rule engine (`@armature/lint`, thirteen rules, three of them over the hub's path read); a command line that runs it once against any hub and ref (L1, 2026-11-22); `watch` beside a desktop hub and `serve` beside a remote, posting check runs that a push or a merge can require (Armature's ADR-0070; L2, 2026-11-25); and keeping a hit as a finding, dismissing one with a reason, and writing and reading requirements from the command line (L3). The plan, with Lint's design and every decision and its reason, is [docs/plan.md](docs/plan.md); what is left to do is this repository's [issues](https://github.com/mossglenn/armature-lint/issues). The hub's side of checks (the event feed, check runs, requirements and the merge gate) is Armature's [docs/lint-plan.md](https://github.com/mossglenn/armature/blob/main/docs/lint-plan.md), Part A, and its ADR-0070.
 
+## Which Armature it works with
+
+**Armature 0.3.0 or later, before 0.4.0**, and Armature Desktop of the same numbers: until 1.0.0, the second number says which Armature and Armature Desktop work together (Armature's ADR-0094), and Armature 0.4.0 is a breaking release, after which a hub no longer serves the API revision this Lint asks for. `armature-lint --version` says the same.
+
+Lint decides by the hub's API revision, not by these numbers. Every command that reaches a hub first asks which revisions it serves, and stops with exit status 2 when it does not serve the one Lint asks for, saying whether to update the hub (an instance, by its administrator, or Armature Desktop) or Lint.
+
 ## Running it
 
 Needs Node 22 or later, pnpm 10 (`corepack enable` gives it), and a hub to read.
@@ -14,6 +20,7 @@ pnpm run build                                # → dist/armature-lint.mjs
 node dist/armature-lint.mjs run               # main on http://localhost:3100
 node dist/armature-lint.mjs run --branch amos_unit-3 --event merge --base main
 node dist/armature-lint.mjs rules             # the catalog with its defaults
+node dist/armature-lint.mjs --version         # Lint's version, and the Armature it works with
 ```
 
 ```
@@ -37,7 +44,7 @@ pass: 8 warnings, 7 for information.
 
 Identity, as the other Armature tools take it: `ARMATURE_USER` (sent as `Armature-User` under the header resolver) or `ARMATURE_TOKEN` (a bearer token under `oidc`).
 
-Exit status: **0** pass, **1** fail (a hit the policy requires), **2** could not run.
+Exit status: **0** pass, **1** fail (a hit the policy requires), **2** could not run, a hub Lint does not work with included.
 
 ## Checking as you work: `watch`
 

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { HUB_REVISION, main, type Io } from '../src/cli.js';
+import { fitOf } from '../src/compat.js';
 import { content, coverageOf, declaration, doc, moduleCoverage } from './fixtures.js';
 
 const COMMIT = 'c0000000000000000000000000000042';
@@ -20,6 +21,7 @@ interface Asked {
 function fakeHub(overrides: Record<string, unknown> = {}) {
   const asked: Asked[] = [];
   const routes: Record<string, unknown> = {
+    '/api/v1/discover': discovery([HUB_REVISION]),
     '/api/v1/export': {
       '@context': {},
       armature: { ref: COMMIT, profile: 'full', slice: 'full', counts: { documents: 2, byType: {} }, unresolved: [] },
@@ -36,10 +38,23 @@ function fakeHub(overrides: Record<string, unknown> = {}) {
     asked.push({ path: url.pathname, query: Object.fromEntries(url.searchParams), headers: Object.fromEntries(new Headers(init?.headers).entries()) });
     const body = routes[url.pathname];
     const headers = { 'Content-Type': 'application/json', 'Armature-Version': HUB_REVISION };
+    if (body instanceof Refusal) return new Response(JSON.stringify(body.body), { status: body.status, headers });
     if (body === undefined) return new Response(JSON.stringify({ error: 'not_found', message: `No route ${url.pathname}` }), { status: 404, headers });
     return new Response(JSON.stringify(body), { status: 200, headers: { ...headers, ETag: `"${COMMIT}"` } });
   };
   return { fetch, asked };
+}
+
+/** A route's answer that is not a 200. */
+class Refusal {
+  constructor(
+    readonly status: number,
+    readonly body: Record<string, unknown>
+  ) {}
+}
+
+function discovery(versions: string[], extra: Record<string, unknown> = {}) {
+  return { role: 'remote', versions, identity: { resolver: 'header', headers: {} }, capabilities: { 'armature/checks': { fallback: 'reject' } }, schema: { route: '/api/v1/schema' }, ...extra };
 }
 
 function io(fetch?: Io['fetch'], files: Record<string, string> = {}) {
@@ -66,8 +81,9 @@ describe('armature-lint run', () => {
     const hub = fakeHub();
     const t = io(hub.fetch);
     expect(await main(['run', '--branch', 'amos_unit-3', '--event', 'merge'], t.io)).toBe(0);
-    expect(hub.asked[0]).toMatchObject({ path: '/api/v1/export', query: { branch: 'amos_unit-3', profile: 'full' } });
-    for (const later of hub.asked.slice(1)) expect(later.query).toMatchObject({ ref: COMMIT });
+    expect(hub.asked[0]).toMatchObject({ path: '/api/v1/discover' });
+    expect(hub.asked[1]).toMatchObject({ path: '/api/v1/export', query: { branch: 'amos_unit-3', profile: 'full' } });
+    for (const later of hub.asked.slice(2)) expect(later.query).toMatchObject({ ref: COMMIT });
     expect(hub.asked.every((a) => a.headers['armature-user'] === 'designer@example.edu' && a.headers['armature-version'] === HUB_REVISION)).toBe(true);
     const text = t.out.join('\n');
     expect(text).toContain(`armature-lint: amos_unit-3 at ${COMMIT}, as a merge`);
@@ -135,10 +151,86 @@ describe('armature-lint run', () => {
     t = io(fakeHub({ '/api/v1/export': undefined }).fetch);
     expect(await main(['run'], t.io)).toBe(2);
     expect(t.err[0]).toContain('The hub answered 404 not_found');
+    expect(t.err[0]).not.toContain('discovery');
 
     t = io(fakeHub().fetch);
     expect(await main(['run', '--colour'], t.io)).toBe(2);
     expect(t.err[0]).toContain('Usage:');
+  });
+});
+
+describe('a hub Lint does not fit (GitHub issue #22)', () => {
+  // A hub too old serves reads to a newer client under its own revision (Armature's ADR-0059), so without the
+  // check `run` would lint quietly; each command must stop at discovery, having read and written nothing else.
+  const tooOld = () => fakeHub({ '/api/v1/discover': discovery(['2026-11-15', '2026-11-13'], { release: { product: 'Armature', version: '0.2.9' } }) });
+  // A hub past a breaking release refuses the old revision on every route, discovery included (ADR-0084).
+  const tooNew = () =>
+    fakeHub({
+      '/api/v1/discover': new Refusal(400, { error: 'unsupported_version', message: 'This hub does not serve revision 2026-11-20', requested: HUB_REVISION, supported: ['2027-03-01', '2027-02-10'] }),
+    });
+  const commands: string[][] = [
+    ['run'],
+    ['keep', '--rule', 'coverage.uncovered', '--subject', OBJ],
+    ['requirements'],
+    ['requirement', 'revoke', '--check', 'lint', '--rationale', 'r'],
+  ];
+
+  it('places a revision against the ones a hub serves', () => {
+    expect(fitOf(['2026-12-23', '2026-11-20', '2026-10-07'], '2026-11-20')).toBe('fits');
+    expect(fitOf(['2026-11-15', '2026-11-13'], '2026-11-20')).toBe('hub-too-old');
+    expect(fitOf(['2027-03-01', '2027-02-10'], '2026-11-20')).toBe('hub-too-new');
+    expect(fitOf([], '2026-11-20')).toBe('hub-too-old');
+  });
+
+  it.each(commands)('stops %s against a hub too old, reading nothing more, and says to update the hub', async (...argv) => {
+    const hub = tooOld();
+    const t = io(hub.fetch);
+    expect(await main(argv, t.io)).toBe(2);
+    expect(hub.asked.map((a) => a.path)).toEqual(['/api/v1/discover']);
+    expect(t.err[0]).toContain('http://hub.test (Armature 0.2.9) serves Armature\'s API only up to revision 2026-11-15');
+    expect(t.err[0]).toContain(`asks for revision ${HUB_REVISION}`);
+    expect(t.err[0]).toContain('Armature 0.3.0 or later, before 0.4.0');
+    expect(t.err[0]).toContain('update the instance');
+  });
+
+  it.each(commands)('stops %s against a hub too new, and says to update Lint', async (...argv) => {
+    const hub = tooNew();
+    const t = io(hub.fetch);
+    expect(await main(argv, t.io)).toBe(2);
+    expect(hub.asked.map((a) => a.path)).toEqual(['/api/v1/discover']);
+    expect(t.err[0]).toContain(`no longer serves the API revision this Lint asks for (${HUB_REVISION}; the oldest it serves is 2027-02-10)`);
+    expect(t.err[0]).toContain('update Lint');
+  });
+
+  it('stops watch and serve the same way, a workspace hub too old being Armature Desktop to update', async () => {
+    let hub = fakeHub({ '/api/v1/discover': discovery(['2026-11-15'], { role: 'workspace' }) });
+    let t = io(hub.fetch);
+    expect(await main(['watch'], t.io)).toBe(2);
+    expect(t.err[0]).toContain('update Armature Desktop');
+    hub = tooNew();
+    t = io(hub.fetch);
+    expect(await main(['serve'], t.io)).toBe(2);
+    expect(t.err[0]).toContain('update Lint');
+    expect(hub.asked.map((a) => a.path)).toEqual(['/api/v1/discover']);
+  });
+
+  it('stops at a hub with no discovery route, older than any it works with', async () => {
+    const t = io(fakeHub({ '/api/v1/discover': undefined }).fetch);
+    expect(await main(['run'], t.io)).toBe(2);
+    expect(t.err[0]).toContain('answers no discovery route');
+  });
+
+  it('says the same when a hub refuses the revision after the check, as one updated mid-run would', async () => {
+    const hub = fakeHub({ '/api/v1/export': new Refusal(400, { error: 'unsupported_version', message: 'm', requested: HUB_REVISION, supported: ['2027-02-10'] }) });
+    const t = io(hub.fetch);
+    expect(await main(['run'], t.io)).toBe(2);
+    expect(t.err[0]).toContain('The hub no longer serves the API revision this Lint asks for');
+  });
+
+  it('prints its version and the Armature it works with, asking no hub', async () => {
+    const t = io();
+    expect(await main(['--version'], t.io)).toBe(0);
+    expect(t.out[0]).toMatch(/^armature-lint \d+\.\d+\.\d+\nWorks with Armature 0\.3\.0 or later, before 0\.4\.0, and Armature Desktop of the same numbers \(API revision 2026-11-20\)\.$/);
   });
 });
 

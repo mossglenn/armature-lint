@@ -12,6 +12,12 @@
  *   armature-lint requirement set --check C [--branch B] [--from-prefix P] --level L
  *                       [--locked] [--reporter AGENT] --policy FILE --rationale TEXT   (L3)
  *   armature-lint requirement revoke --check C [--branch B] [--from-prefix P] --rationale TEXT   (L3)
+ *   armature-lint --version
+ *
+ * Every command that reaches a hub first asks it, by `GET /discover`, whether it serves the revision
+ * Lint asks for (`HUB_REVISION`), and stops with exit status 2, saying whether to update the hub or
+ * Lint, when it does not (`compat.ts`; GitHub issue #22). `--version` prints Lint's version and the
+ * releases of Armature it works with.
  *
  * `run` reads the hub at one commit and prints what each rule flags; it exits
  * 0 when the conclusion is `pass`, 1 when it is `fail`, 2 when it could not
@@ -41,7 +47,9 @@
  */
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { createClient, HubError, type ArmatureClient, type FetchLike } from '@armature/client';
+import { createClient, HubError, type ArmatureClient, type Discovery, type FetchLike } from '@armature/client';
+import pkg from '../package.json' with { type: 'json' };
+import { checkHub, CompatibilityError, RANGE_TEXT, tooNew } from './compat.js';
 import { lint } from './engine.js';
 import { follow, type FollowOptions } from './follow.js';
 import { keep, KeepError } from './keep.js';
@@ -95,17 +103,23 @@ const USAGE = `Usage:
   armature-lint requirement set --check NAME [--branch NAME] [--from-prefix TEXT]
                       --level Required|Advisory [--locked] [--reporter agent:NAME] --policy FILE --rationale TEXT
   armature-lint requirement revoke --check NAME [--branch NAME] [--from-prefix TEXT] --rationale TEXT
+  armature-lint --version                            Lint's version, and the Armature it works with
 
 Environment: ARMATURE_HUB_URL (default http://localhost:3100; for watch, http://localhost:3101),
 ARMATURE_USER, ARMATURE_TOKEN, and for watch ARMATURE_LOCAL_TOKEN.
 Exit status of run: 0 pass, 1 fail, 2 could not run. watch and serve run until stopped (watch: when its
-standard input closes); 2 if they cannot start. keep: 0 written, 1 refused, 2 could not run.`;
+standard input closes); 2 if they cannot start. keep: 0 written, 1 refused, 2 could not run.
+Against a hub that does not serve the API revision Lint asks for, every command exits 2 and says what to update.`;
 
 export async function main(argv: string[], io: Io): Promise<number> {
   const [command, ...rest] = argv;
   try {
     if (command === 'run') return await run(rest, io);
     if (command === 'rules') return rules(rest, io);
+    if (command === '--version' || command === 'version') {
+      io.stdout(`armature-lint ${pkg.version}\nWorks with ${RANGE_TEXT} (API revision ${HUB_REVISION}).`);
+      return 0;
+    }
     if (command === 'watch' || command === 'serve') return await keepChecking(command, rest, io);
     if (command === 'keep') return await keepHit(rest, io);
     if (command === 'requirements') return await requirements(rest, io);
@@ -144,7 +158,7 @@ async function run(args: string[], io: Io): Promise<number> {
   const event = values.event as LintEvent;
 
   const policy = await readPolicy(values.policy, io);
-  const client = clientFor(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
+  const { client } = await connect(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
   const base = values.base ? { branch: values.base } : values['base-ref'] ? { ref: values['base-ref'] } : undefined;
   const snapshot = await loadSnapshot(client, {
     ...(values.ref ? { ref: values.ref } : { branch: values.branch ?? 'main' }),
@@ -171,9 +185,7 @@ async function keepChecking(command: 'watch' | 'serve', args: string[], io: Io):
   // for 10: a checks.json edited by hand wakes no request and is told (or, on an older hub, swept for) at the
   // next answer, so the wait bounds how long that takes. serve holds for the hub's most.
   const wait = io.follow?.wait ?? (command === 'watch' ? 10 : 30);
-  const client = clientFor(hubUrl, io, { timeout: (wait + 30) * 1000, ...(io.signal ? { signal: io.signal } : {}) });
-
-  const discovery = (await client.discover()).data;
+  const { client, discovery } = await connect(hubUrl, io, { timeout: (wait + 30) * 1000, ...(io.signal ? { signal: io.signal } : {}) });
   const role = command === 'watch' ? 'workspace' : 'remote';
   if (discovery.role !== role) {
     io.stderr(
@@ -237,7 +249,7 @@ async function keepHit(args: string[], io: Io): Promise<number> {
     },
   });
   if (!values.rule || !values.subject) throw new UsageError('keep needs --rule and --subject, as run --verbose prints them.');
-  const client = clientFor(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
+  const { client } = await connect(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
   const outcome = await keep(client, {
     rule: values.rule,
     subject: values.subject,
@@ -272,7 +284,7 @@ async function requirements(args: string[], io: Io): Promise<number> {
     },
   });
   if (!EVENTS.includes(values.event as LintEvent)) throw new UsageError(`--event is one of ${EVENTS.join(', ')}.`);
-  const client = clientFor(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
+  const { client } = await connect(values.hub ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
   const explained = await explain(client, { target: values.target, event: values.event as LintEvent, ...(values.from ? { from: values.from } : {}) });
   io.stdout(values.json ? JSON.stringify(explained, null, 2) : formatExplanation(explained));
   return 0;
@@ -305,7 +317,7 @@ async function requirement(args: string[], io: Io): Promise<number> {
   const rationale = values.rationale as string | undefined;
   if (!check) throw new UsageError(`requirement ${action} needs --check.`);
   if (rationale === undefined) throw new UsageError(`requirement ${action} needs --rationale: every change to what a merge requires carries its reason.`);
-  const client = clientFor((values.hub as string | undefined) ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
+  const { client } = await connect((values.hub as string | undefined) ?? io.env.ARMATURE_HUB_URL ?? 'http://localhost:3100', io);
   const branch = values.branch as string | undefined;
   const fromPrefix = values['from-prefix'] as string | undefined;
   const where = { ...(branch ? { branch } : {}), ...(fromPrefix ? { fromPrefix } : {}) };
@@ -365,6 +377,12 @@ async function readPolicy(path: string | undefined, io: Io): Promise<Policy> {
   return parsed.policy;
 }
 
+/** A client for the hub at `baseUrl`, once its discovery says it serves `HUB_REVISION` (`compat.ts`). */
+async function connect(baseUrl: string, io: Io, extra: { timeout?: number; signal?: AbortSignal } = {}): Promise<{ client: ArmatureClient; discovery: Discovery }> {
+  const client = clientFor(baseUrl, io, extra);
+  return { client, discovery: await checkHub(client, baseUrl, HUB_REVISION) };
+}
+
 function clientFor(baseUrl: string, io: Io, extra: { timeout?: number; signal?: AbortSignal } = {}): ArmatureClient {
   const token = io.env.ARMATURE_TOKEN;
   const localToken = io.env.ARMATURE_LOCAL_TOKEN;
@@ -398,7 +416,8 @@ class UsageError extends Error {}
 
 function describe(err: unknown): string {
   if (err instanceof UsageError) return `${err.message}\n\n${USAGE}`;
-  if (err instanceof PolicyError || err instanceof KeepError || err instanceof RequirementError) return err.message;
+  if (err instanceof PolicyError || err instanceof KeepError || err instanceof RequirementError || err instanceof CompatibilityError) return err.message;
+  if (err instanceof HubError && err.status === 400 && err.code === 'unsupported_version') return tooNew('The hub', HUB_REVISION, err.details.supported);
   if (err instanceof HubError && err.status === 412) return 'The branch moved while Lint was reading it; nothing was written. Run the command again.';
   if (err instanceof HubError) return `The hub answered ${err.status} ${err.code}: ${err.message}`;
   if (err instanceof Error && 'code' in err && String(err.code).startsWith('ERR_PARSE_ARGS')) return `${err.message}\n\n${USAGE}`;
