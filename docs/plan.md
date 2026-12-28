@@ -10,6 +10,7 @@
 | **L2** | `armature-lint watch` against a workspace hub; `armature-lint serve` against a remote, posting runs as the agent its requirements name (`agent:lint/service` by convention) | 2026-11-25; the program's Tools list that starts `watch`, Armature's step P1, built there 2026-11-26 |
 | **L3** | `keep` (a hit as a `DesignFinding`), suppression by a Dismissed finding, `requirement set` and `revoke`, and `requirements`, the read that replaces layering (§2, decision 8) | 2026-11-30. After it the same day: `watch` waits quietly for a first workspace, and contract tests of `watch` and `keep` (§8) |
 | **Prerequisites** | `prereq.cycle`, `prereq.assessed-before-taught`, `prereq.bloom-descends`, over the hub's path read (Armature's ADR-0074, revision 2026-11-30) | 2026-11-30 (§2, decisions 12 to 15) |
+| **0.1.0** | The first release: the thirteen rules and every command, as one file, `armature-lint.mjs`, with `serve`'s `compose.yml` and `SHA256SUMS` (§2, decisions 21 and 22); works with Armature 0.3.0 or later, before 0.4.0 | Released 2026-12-27, the tag `v0.1.0` (GitHub issue #17) |
 
 ## 2. Decisions taken (Amos)
 
