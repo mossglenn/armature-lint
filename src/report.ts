@@ -42,7 +42,7 @@
  *   run is not taken as already posted, and the newer run is the one the gate
  *   reads.
  */
-import { HubError, type ArmatureClient, type CheckRun } from '@armature/client';
+import { HubError, type ArmatureClient, type CheckRun } from '@armatureproject/client';
 import { lint } from './engine.js';
 import { loadBase, loadSnapshot } from './load.js';
 import { parsePolicy } from './policy.js';

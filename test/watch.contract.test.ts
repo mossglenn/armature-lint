@@ -17,7 +17,7 @@
  * the remote would refuse to make `demo-designer_lint-watch` a second time.
  */
 import { describe, expect, it } from 'vitest';
-import { createClient, type CheckRun } from '@armature/client';
+import { createClient, type CheckRun } from '@armatureproject/client';
 import { HUB_REVISION, main } from '../src/cli.js';
 
 const hubUrl = process.env.ARMATURE_WORKSPACE_HUB_URL;

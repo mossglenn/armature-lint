@@ -17,8 +17,8 @@
  * `path_too_large`): either leaves the prerequisite rules not run, saying why,
  * and every other rule runs as before (decided 2026-11-30).
  */
-import { HubError, type ArmatureClient, type AtRef, type PathsReport } from '@armature/client';
-import type { ClassName } from '@armature/types';
+import { HubError, type ArmatureClient, type AtRef, type PathsReport } from '@armatureproject/client';
+import type { ClassName } from '@armatureproject/types';
 import { isA } from './graph.js';
 import { PREREQUISITE_PATH } from './rules/prereq.js';
 import type { Doc, Snapshot } from './types.js';

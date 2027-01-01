@@ -13,7 +13,7 @@
  * fresh each time and takes the first path.
  */
 import { describe, expect, it } from 'vitest';
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import { HUB_REVISION, main, type Io } from '../src/cli.js';
 import { lint } from '../src/engine.js';
 import { loadSnapshot } from '../src/load.js';

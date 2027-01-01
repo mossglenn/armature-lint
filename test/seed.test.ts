@@ -12,7 +12,7 @@
  * this one. Read-only itself.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import { HUB_REVISION } from '../src/cli.js';
 import { lint } from '../src/engine.js';
 import { loadSnapshot } from '../src/load.js';

@@ -41,7 +41,7 @@
  *   command line resolves its identity there when the hub could not answer at
  *   start, for the same reason.
  */
-import { HubError, type ArmatureClient, type EventType, type FeedEvent } from '@armature/client';
+import { HubError, type ArmatureClient, type EventType, type FeedEvent } from '@armatureproject/client';
 import type { Mode } from './modes.js';
 
 export interface FollowOptions {

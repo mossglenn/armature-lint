@@ -24,7 +24,7 @@
  * requirements are the desktop program's to write, so that a tool on loopback
  * cannot relax its owner's gate (ADR-0070 decision 8).
  */
-import { HubError, type ArmatureClient, type RequirementsResult } from '@armature/client';
+import { HubError, type ArmatureClient, type RequirementsResult } from '@armatureproject/client';
 import { actionFor, parsePolicy } from './policy.js';
 import { isLintCheck } from './report.js';
 import { regressed } from './rules/coverage.js';

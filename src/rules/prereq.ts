@@ -15,7 +15,7 @@
  * dismiss; a cycle, which no single record is, on its objective with the
  * lowest id (decided 2026-11-30).
  */
-import { VALID_BloomsLevel } from '@armature/types';
+import { VALID_BloomsLevel } from '@armatureproject/types';
 import { idsIn, indexOf, labelOf } from '../graph.js';
 import type { Hit, Rule, Snapshot } from '../types.js';
 import { placementsOf } from './alignment.js';

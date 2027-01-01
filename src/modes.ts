@@ -36,7 +36,7 @@
  * (L3; docs/plan.md §2): only an administrator passes a locked requirement, by
  * an override at the merge, so a dismissal written on the branch cannot.
  */
-import type { ArmatureClient, RequirementsResult } from '@armature/client';
+import type { ArmatureClient, RequirementsResult } from '@armatureproject/client';
 import type { Policy } from './policy.js';
 import { isLintCheck, type Job } from './report.js';
 
