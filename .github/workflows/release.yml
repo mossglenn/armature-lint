@@ -37,7 +37,7 @@ jobs:
       kind: ${{ steps.tag.outputs.kind }}
       version: ${{ steps.tag.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: The tag and package.json name one version
@@ -47,8 +47,8 @@ jobs:
           version=$(node -p "require('./package.json').version")
           echo "kind=$kind" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -82,7 +82,7 @@ jobs:
 
           The README's "Installing" says how to set up each: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#installing
           NOTES
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release
           path: release/
@@ -94,7 +94,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release
           path: release
