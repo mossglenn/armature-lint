@@ -1,5 +1,5 @@
 {
-  "name": "@armature/lint",
+  "name": "@armatureproject/lint",
   "version": "0.1.0",
   "private": true,
   "description": "Soft design rules for an Armature learning design: a pure rule engine and a command line that reads a hub at one commit and says what each rule flags",

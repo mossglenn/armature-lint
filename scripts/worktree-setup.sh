@@ -62,7 +62,7 @@ prepare() {
   # The worktree's own root, and this repository's: a path that is a subdirectory, or another
   # repository's worktree, would install the wrong tree.
   if [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" != "$(cd "$dir" && pwd -P)" ] ||
-     ! grep -q '"name": "@armature/lint"' "$dir/package.json" 2>/dev/null; then
+     ! grep -q '"name": "@armatureproject/lint"' "$dir/package.json" 2>/dev/null; then
     echo "worktree-setup.sh: $dir is not the root of an armature-lint worktree; refusing." >&2
     return 1
   fi
@@ -109,7 +109,7 @@ self_test() {
   mkdir -p "$main" "$other" "$fake" "$bare"
 
   git -C "$main" init -q -b main
-  printf '{\n  "name": "@armature/lint"\n}\n' > "$main/package.json"
+  printf '{\n  "name": "@armatureproject/lint"\n}\n' > "$main/package.json"
   mkdir -p "$main/src"
   : > "$main/src/index.ts"
   git -C "$main" add package.json src/index.ts
@@ -117,7 +117,7 @@ self_test() {
   git -C "$main" worktree add -q -b mossglenn/oyster "$wt"
   # Another Armature package, whose name differs from Lint's only in its last word.
   git -C "$other" init -q -b main
-  printf '{\n  "name": "@armature/mcp"\n}\n' > "$other/package.json"
+  printf '{\n  "name": "@armatureproject/mcp"\n}\n' > "$other/package.json"
   git -C "$other" add package.json
   git -C "$other" -c user.name=t -c user.email=t@t commit -q -m init
   git -C "$other" worktree add -q -b x "$tmp/orca/workspaces/other/x"
