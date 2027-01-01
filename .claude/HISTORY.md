@@ -2,6 +2,39 @@
 
 One entry per session, newest first, never trimmed (`practice.md` § Sessions). Read only when `SESSION.md` points here, or when no decision record or document says why something is as it is.
 
+## 2026-12-31 (Armature's packages renamed `@armatureproject/…`, and Lint's; PR #39)
+
+**Where things stood at the close.** **0.1.0 released, 2026-12-27; `main` at `deec9e7`.** Lint 0.1.0 is published (the tag `v0.1.0` at `21ed446`; GitHub issue #17 and the milestone `lint 0.1.0` closed, Shipped in the project): one file, `armature-lint.mjs`, with `serve`'s `compose.yml` and `SHA256SUMS`, working with Armature 0.3.0 or later, before 0.4.0 (`docs/plan.md` §1; §2, decisions 21 and 22: no npm, `serve` as the released file in the official Node image). L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). `@armature/client` and `@armature/types` are pinned at Armature `79fa30b`, the tag `v0.3.0` (PR #29). Lint says which Armature it works with and stops at a hub it does not fit before every command (PR #30, `src/compat.ts`), and type-checks with `noUncheckedIndexedAccess` (PR #31). A tag `v<version>` drafts a release and a person publishes it (PR #32, `release.yml`), and the workflows' actions target Node.js 24 (PR #38, GitHub issue #36). This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live. Since PR #28 a fresh Orca worktree installs and builds itself (`orca.yaml`, `scripts/worktree-setup.sh`), and every session's start runs the shared start check (`scripts/session-start.sh`). Lint 0.2.0 (GitHub issue #18), Lint on Armature 0.4, is in Now, blocked by Armature 0.4.0's release (Armature's GitHub issue #361).
+
+### Done
+
+- **GitHub issue #37, in PR #39 (open, CI passed twice; not merged at the close).** Four commits on `release/armatureproject-scope`: `673e250` moves the pin from `79fa30b` (the tag `v0.3.0`) to `97ed1a5` under `@armatureproject/client` and `@armatureproject/types`, with the lockfile, the imports of 21 files and CI's pin step, which reads the renamed key; `3be21ac` names this package `@armatureproject/lint`, with `scripts/worktree-setup.sh`'s name check and its self-test's fake packages; `fd4c980` names the new scope in `README.md`, `CLAUDE.md` and `docs/plan.md` §9, with a dated note under §2 decision 21; `0cac391` the dated note in §5 that the seed snapshot held at the new pin.
+- **The seed's review at the new pin,** by CI's `contract` job: Armature checked out at `97ed1a5`, 131 of 131 tests passed with `CI=true`, the seed test's five among them, none skipped.
+
+### Session notes
+
+- The workspace was made for GitHub issue #37. Amos chose the pin `97ed1a5`, the commit the toolkit notice of 2026-12-31 names, over Armature's tip `973f63a` (the same packages; only CI and session commits after it), and CI's `contract` job as the seed's review in place of a local run.
+- A find-and-replace on the scope would have met `FINDING_REF_PREFIX`, `armature/lint:` (`src/findings.ts`), the identifier on every finding on the hub, which dismissals are matched by: it is data, not the npm name, and stays.
+- The new `@armatureproject/types` asks for zod 4.6.6 beside Lint's 4.3.6, and the lockfile gained the second version. A count of `ZodType` in the bundle misled (Zod 4 defines it twice itself); esbuild's metafile showed the bundle carries `zod@4.3.6` alone, since Lint imports none of the types' Zod schemas, and Lint at 4.6.6 was 234 KB larger. Lint's zod stays.
+- The first check that Armature's seed had not changed looked under `app/scripts`, where it is not; the seed is `scripts/seed_data.js` at the repository's root, unchanged between the pins with `schema/schema.json` (a control over `61fd313..79fa30b` listed 16 files).
+- `main` moved during the session: PR #38 (GitHub issue #36, from another worktree) merged as `deec9e7` and conflicts with PR #39 on adjacent lines of `ci.yml`. The rebase was asked about in the close and not yet answered, so the hand-off carries it.
+
+### Facts from 2026-12-31 worth keeping
+
+- Armature's seed is `scripts/seed_data.js` at its repository's root, not under `app/`; a pin move's check that the seed held reads that path and `schema/schema.json`.
+- Which copies of a package a bundle carries is read from esbuild's metafile (`--metafile`, each input's `bytesInOutput`), not by counting a symbol.
+- PR #39 was opened without the line `Closes #37` that `armature-practice`'s `issues.md` (The life of an issue, step 3) and the `github-issues` skill ask for, so its "Closes GitHub issue #37" closed nothing; the line was added at the close. The rule was already written; the slip was not reading it before the pull request.
+
+### Decisions taken
+
+- The pin at `97ed1a5` and the scope `@armatureproject`: `CLAUDE.md`'s pin line and `docs/plan.md` §2 decision 21's note of 2026-12-31, in PR #39.
+- `armature/lint:<rule>` unchanged, and Lint's zod at 4.3.6: PR #39's description and commit `673e250`.
+
+### Moved from SESSION.md
+
+- The hand-off's line for the worktree `Release-Lint-0.1.0`: the worktree is gone (`git worktree list`, 2026-12-31).
+- The standing note on Armature Desktop's remote on this Mac (`http://localhost:3100`, over the database `armature`) and the pairing key a running `watch` held: it expired at this close, with no home found. The pairing key's cause is Armature's GitHub issue #411.
+
 ## 2026-12-27 (Lint 0.1.0 released: the checks of watch and serve, the tag, the project; PRs #33 and #34)
 
 **Where things stood at the close.** **0.1.0 released, 2026-12-27; `main` at `a01a251`.** Lint 0.1.0 is published (the tag `v0.1.0` at `21ed446`; GitHub issue #17 and the milestone `lint 0.1.0` closed, Shipped in the project): one file, `armature-lint.mjs`, with `serve`'s `compose.yml` and `SHA256SUMS`, working with Armature 0.3.0 or later, before 0.4.0 (`docs/plan.md` §1; §2, decisions 21 and 22: no npm, `serve` as the released file in the official Node image). L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). `@armature/client` and `@armature/types` are pinned at Armature `79fa30b`, the tag `v0.3.0` (PR #29). Lint says which Armature it works with and stops at a hub it does not fit before every command (PR #30, `src/compat.ts`), and type-checks with `noUncheckedIndexedAccess` (PR #31). A tag `v<version>` drafts a release and a person publishes it (PR #32, `release.yml`). This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live. Since PR #28 a fresh Orca worktree installs and builds itself (`orca.yaml`, `scripts/worktree-setup.sh`), and every session's start runs the shared start check (`scripts/session-start.sh`). Lint 0.2.0 (GitHub issue #18), Lint on Armature 0.4, is in Now, blocked by Armature 0.4.0's release (Armature's GitHub issue #361).
