@@ -32,9 +32,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -66,17 +66,17 @@ jobs:
       TERMINUS_PASS: admin
       TERMINUS_DB: armature
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: The Armature commit package.json pins
         id: pin
         run: echo "sha=$(node -p "require('./package.json').dependencies['@armature/client'].match(/#([0-9a-f]{40})/)[1]")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: mossglenn/armature
           ref: ${{ steps.pin.outputs.sha }}
           path: armature
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
