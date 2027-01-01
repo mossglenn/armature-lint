@@ -2,6 +2,36 @@
 
 One entry per session, newest first, never trimmed (`practice.md` § Sessions). Read only when `SESSION.md` points here, or when no decision record or document says why something is as it is.
 
+## 2027-01-01 (PR #39 unstuck and merged; PR #39)
+
+**Where things stood at the close.** **0.1.0 released; 2026-12-31, `main` at `deec9e7`.** Lint 0.1.0 is published (the tag `v0.1.0` at `21ed446`; GitHub issue #17 and the milestone `lint 0.1.0` closed, Shipped in the project): one file, `armature-lint.mjs`, with `serve`'s `compose.yml` and `SHA256SUMS`, working with Armature 0.3.0 or later, before 0.4.0 (`docs/plan.md` §1; §2, decisions 21 and 22: no npm, `serve` as the released file in the official Node image). L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). `@armature/client` and `@armature/types` are pinned at Armature `79fa30b`, the tag `v0.3.0` (PR #29). Lint says which Armature it works with and stops at a hub it does not fit before every command (PR #30, `src/compat.ts`), and type-checks with `noUncheckedIndexedAccess` (PR #31). A tag `v<version>` drafts a release and a person publishes it (PR #32, `release.yml`), and the workflows' actions target Node.js 24, a rehearsal tag having tested `release.yml` on them (PR #38, GitHub issue #36). This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live. Since PR #28 a fresh Orca worktree installs and builds itself (`orca.yaml`, `scripts/worktree-setup.sh`), and every session's start runs the shared start check (`scripts/session-start.sh`). Lint 0.2.0 (GitHub issue #18), Lint on Armature 0.4, is in Now, blocked by Armature 0.4.0's release (Armature's GitHub issue #361).
+
+### Done
+
+- **PR #39 unstuck:** it conflicted with `main` in `.github/workflows/ci.yml` alone, the `contract` job's pin step, where PR #38 (`deec9e7`) had moved `actions/checkout` from `@v4` to `@v7` on the lines beside the one PR #39 renames to `@armatureproject/client`. Rebased onto `origin/main` in a detached scratch worktree, the conflict in its first commit resolved to keep both; `git range-diff` showed that commit changed only by `main`'s `@v7` lines and the other three identical. No conflict marker, `@armature/` or `checkout@v4` left under `.github/`.
+- **Pushed** on Amos's word with `--force-with-lease=release/armatureproject-scope:0cac391`, the tip `0cac391` to `81b61e5`; the branch's own worktree had nothing uncommitted and was reset to it.
+- **Merged** on Amos's "confirm and merge", after CI run 53210812126 passed `check` and `contract` on `81b61e5` and the pull request read `OPEN`, `MERGEABLE`, `CLEAN`: rebased onto `main` as `1246eba` to `9d08a67`, the branch deleted, GitHub issue #37 closed by the body's `Closes #37`.
+
+### Session notes
+
+- The hand-off's First named this conflict and its resolution exactly; the session carried it out.
+- The branch was checked out in its own Orca worktree, so the rebase ran in a detached scratch worktree rather than on that branch's checkout, and the push went from there.
+- The merge waited for `contract`, since that job reads the pin through the very line the resolution touched; `check` had passed first.
+- After the merge, the worktree `Rename-the-Armature-packages-to-armatureproject-and-this-package-s-own-scope` and the local branch `release/armatureproject-scope` were both gone.
+
+### Facts from 2027-01-01 worth keeping
+
+- **`git merge-tree --write-tree --name-only origin/main <branch>`** names the files that would conflict, exiting 1, without touching any checkout.
+- **`mergeable: MERGEABLE` with `mergeStateStatus: UNSTABLE`** is a pull request with no conflict whose checks are still running; it reads `CLEAN` once they pass.
+
+### Decisions taken
+
+- None new: the resolution was the one the hand-off of 2026-12-31 recorded.
+
+### Moved from SESSION.md
+
+- The First line for `release/armatureproject-scope` (PR #39, GitHub issue #37), done above.
+
 ## 2026-12-31 (the workflows' actions on Node.js 24; PR #38)
 
 **Where things stood at the close.** **0.1.0 released; 2026-12-31, `main` at `deec9e7`.** Lint 0.1.0 is published (the tag `v0.1.0` at `21ed446`; GitHub issue #17 and the milestone `lint 0.1.0` closed, Shipped in the project): one file, `armature-lint.mjs`, with `serve`'s `compose.yml` and `SHA256SUMS`, working with Armature 0.3.0 or later, before 0.4.0 (`docs/plan.md` §1; §2, decisions 21 and 22: no npm, `serve` as the released file in the official Node image). L1, L2, L3 and the three prerequisite rules are built (2026-11-22 to 2026-11-30, PRs #1 to #5; `docs/plan.md` §1), and Amos's review of the plan's §3 and §5 is built (2026-12-01, PR #6; §2, decisions 16 to 19). `@armature/client` and `@armature/types` are pinned at Armature `79fa30b`, the tag `v0.3.0` (PR #29). Lint says which Armature it works with and stops at a hub it does not fit before every command (PR #30, `src/compat.ts`), and type-checks with `noUncheckedIndexedAccess` (PR #31). A tag `v<version>` drafts a release and a person publishes it (PR #32, `release.yml`), and the workflows' actions target Node.js 24, a rehearsal tag having tested `release.yml` on them (PR #38, GitHub issue #36). This repo is on the shared practice since PR #7, and `check` runs ESLint since PR #12 (§2, decision 20). Lint's design is here since PR #15 (`docs/plan.md` §4 and §9, taken in from Armature's lint plan §12 and §13); Armature tracks nothing of Lint's, and this repo's state, log and GitHub issues are where Lint's status and work live. Since PR #28 a fresh Orca worktree installs and builds itself (`orca.yaml`, `scripts/worktree-setup.sh`), and every session's start runs the shared start check (`scripts/session-start.sh`). Lint 0.2.0 (GitHub issue #18), Lint on Armature 0.4, is in Now, blocked by Armature 0.4.0's release (Armature's GitHub issue #361).
