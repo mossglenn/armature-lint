@@ -20,7 +20,7 @@
  * Decided 2026-11-30 (Amos), docs/plan.md §2: by rule and record, not an
  * interactive triage, so it scripts and tests plainly.
  */
-import type { ArmatureClient, AtRef } from '@armature/client';
+import type { ArmatureClient, AtRef } from '@armatureproject/client';
 import { findingRef, findingsAbout } from './findings.js';
 import { labelOf } from './graph.js';
 import { loadSnapshot } from './load.js';

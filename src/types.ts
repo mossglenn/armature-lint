@@ -17,7 +17,7 @@ import type {
   CourseCoverageReport,
   ModuleContentReport,
   PathsReport,
-} from '@armature/client';
+} from '@armatureproject/client';
 
 /** When a rule runs: a local write, a push from a workspace, a merge (Armature's lint plan §5). */
 export type LintEvent = 'commit' | 'push' | 'merge';

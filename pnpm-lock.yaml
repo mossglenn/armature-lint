@@ -8,12 +8,12 @@ importers:
 
   .:
     dependencies:
-      '@armature/client':
-        specifier: github:mossglenn/armature#79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75&path:packages/client
-        version: https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/client(@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/types)
-      '@armature/types':
-        specifier: github:mossglenn/armature#79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75&path:packages/types
-        version: https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/types
+      '@armatureproject/client':
+        specifier: github:mossglenn/armature#97ed1a5b718eae85c9e5036a28630488a87c95e2&path:packages/client
+        version: https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/client(@armatureproject/types@https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/types)
+      '@armatureproject/types':
+        specifier: github:mossglenn/armature#97ed1a5b718eae85c9e5036a28630488a87c95e2&path:packages/types
+        version: https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/types
       zod:
         specifier: 4.3.6
         version: 4.3.6
@@ -42,14 +42,14 @@ importers:
 
 packages:
 
-  '@armature/client@https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/client':
-    resolution: {path: packages/client, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75}
+  '@armatureproject/client@https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/client':
+    resolution: {path: packages/client, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2}
     version: 0.1.0
     peerDependencies:
-      '@armature/types': 0.1.0
+      '@armatureproject/types': 0.1.0
 
-  '@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/types':
-    resolution: {path: packages/types, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75}
+  '@armatureproject/types@https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/types':
+    resolution: {path: packages/types, tarball: https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2}
     version: 0.1.0
 
   '@cacheable/memory@2.2.0':
@@ -1116,15 +1116,18 @@ packages:
   zod@4.3.6:
     resolution: {integrity: sha512-rftlrkhHZOcjDwkGlnUtZZkvaPHCsDATp4pGpuOOMDaTdDDXF91wuVDJoWoPsKX/3YPQ5fHuF3STjcYyKr+Qhg==}
 
+  zod@4.6.6:
+    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
+
 snapshots:
 
-  '@armature/client@https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/client(@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/types)':
+  '@armatureproject/client@https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/client(@armatureproject/types@https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/types)':
     dependencies:
-      '@armature/types': https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/types
+      '@armatureproject/types': https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/types
 
-  '@armature/types@https://codeload.github.com/mossglenn/armature/tar.gz/79fa30b81b692ef497b2ddfc6e7fa908f2b0fc75#path:packages/types':
+  '@armatureproject/types@https://codeload.github.com/mossglenn/armature/tar.gz/97ed1a5b718eae85c9e5036a28630488a87c95e2#path:packages/types':
     dependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@cacheable/memory@2.2.0':
     dependencies:
@@ -2033,3 +2036,5 @@ snapshots:
   yocto-queue@0.1.0: {}
 
   zod@4.3.6: {}
+
+  zod@4.6.6: {}

@@ -47,7 +47,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { createClient, HubError, type ArmatureClient, type Discovery, type FetchLike } from '@armature/client';
+import { createClient, HubError, type ArmatureClient, type Discovery, type FetchLike } from '@armatureproject/client';
 import pkg from '../package.json' with { type: 'json' };
 import { checkHub, CompatibilityError, RANGE_TEXT, tooNew } from './compat.js';
 import { lint } from './engine.js';

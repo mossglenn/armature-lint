@@ -2,10 +2,10 @@
  * Indexes over a snapshot's documents, built once per snapshot and shared by
  * the rules: by id, by class, and who references whom. Which fields are
  * references comes from the schema as data (`CLASS_FIELDS` in
- * `@armature/types`), so a field added by a later schema is followed without a
+ * `@armatureproject/types`), so a field added by a later schema is followed without a
  * change here.
  */
-import { CLASS_ANCESTORS, CLASS_CATEGORY, CLASS_FIELDS, type ClassName } from '@armature/types';
+import { CLASS_ANCESTORS, CLASS_CATEGORY, CLASS_FIELDS, type ClassName } from '@armatureproject/types';
 import type { Doc, Snapshot } from './types.js';
 
 export interface Reference {

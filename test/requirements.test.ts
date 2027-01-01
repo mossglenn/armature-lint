@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { main, type Io } from '../src/cli.js';
 import { explain } from '../src/requirements.js';
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import { HUB_REVISION } from '../src/cli.js';
 import { fakeHub } from './hub.js';
 

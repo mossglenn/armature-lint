@@ -16,7 +16,7 @@
  * What a person reads is the range of releases (`ARMATURE_RANGE`); the check itself never compares
  * release numbers. `release`, when the hub gives it, only names in the message what was reached.
  */
-import { HubError, type ArmatureClient, type Discovery } from '@armature/client';
+import { HubError, type ArmatureClient, type Discovery } from '@armatureproject/client';
 
 /**
  * The releases this Lint works with, for people: the first Armature release that serves the

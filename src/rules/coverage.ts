@@ -4,7 +4,7 @@
  * which verdicts deserve attention, so Lint never disagrees with the viewer
  * about what "Uncovered" means.
  */
-import type { CoverageReport, CourseCoverageReport } from '@armature/client';
+import type { CoverageReport, CourseCoverageReport } from '@armatureproject/client';
 import type { Hit, Rule, Snapshot } from '../types.js';
 
 type Verdict = CoverageReport['objectives'][number]['coverage']['status'];

@@ -2,7 +2,7 @@
  * A hub that remembers: branches with heads, an event feed with a cursor, the
  * check runs posted, requirements, and for a workspace hub its workspaces and
  * personal requirements. Enough of `/api/v1` for `watch` and `serve` to run
- * against, as `@armature/client` types each answer, with every graph read
+ * against, as `@armatureproject/client` types each answer, with every graph read
  * answering one small canned design (one module, one Uncovered objective) at
  * any commit the hub has told of.
  *
@@ -11,8 +11,8 @@
  * `<life>:<index>`; after `restart()` an old life's cursor gets `hub.started`
  * first, as the real hub's does, and the runs are gone.
  */
-import type { CheckRequirement } from '@armature/types';
-import type { CheckRun, FeedEvent, PersonalRequirement, WorkspaceRecord } from '@armature/client';
+import type { CheckRequirement } from '@armatureproject/types';
+import type { CheckRun, FeedEvent, PersonalRequirement, WorkspaceRecord } from '@armatureproject/client';
 import { HUB_REVISION } from '../src/cli.js';
 import type { Doc } from '../src/types.js';
 import { content, coverageOf, declaration, doc, moduleCoverage } from './fixtures.js';

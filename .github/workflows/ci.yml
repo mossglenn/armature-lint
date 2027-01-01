@@ -10,14 +10,14 @@
 #             serve/compose.yml, the two things release.yml relies on that no
 #             test reaches.
 #   contract  The same tests with a real hub: TerminusDB as a service, Armature
-#             checked out at the commit package.json pins for @armature/client,
-#             its main seed loaded and its hub started over it; test/seed.test.ts
-#             runs and its reviewed snapshot must hold (docs/plan.md §5),
-#             test/serve.contract.test.ts runs serve against it (§6), and
-#             test/watch.contract.test.ts runs watch against a workspace hub
-#             started beside it with no workspace, as the desktop program's
-#             Tools list starts it (§6), and test/keep.contract.test.ts writes
-#             a finding and lints again (§7).
+#             checked out at the commit package.json pins for
+#             @armatureproject/client, its main seed loaded and its hub started
+#             over it; test/seed.test.ts runs and its reviewed snapshot must
+#             hold (docs/plan.md §5), test/serve.contract.test.ts runs serve
+#             against it (§6), and test/watch.contract.test.ts runs watch
+#             against a workspace hub started beside it with no workspace, as
+#             the desktop program's Tools list starts it (§6), and
+#             test/keep.contract.test.ts writes a finding and lints again (§7).
 name: CI
 
 on:
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: The Armature commit package.json pins
         id: pin
-        run: echo "sha=$(node -p "require('./package.json').dependencies['@armature/client'].match(/#([0-9a-f]{40})/)[1]")" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(node -p "require('./package.json').dependencies['@armatureproject/client'].match(/#([0-9a-f]{40})/)[1]")" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: mossglenn/armature

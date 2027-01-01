@@ -1,4 +1,4 @@
-import type { PathsReport } from '@armature/client';
+import type { PathsReport } from '@armatureproject/client';
 import { describe, expect, it } from 'vitest';
 import { lint } from '../../src/engine.js';
 import { assessedBeforeTaught, bloomDescends, cycle, directPairs } from '../../src/rules/prereq.js';

@@ -1,10 +1,10 @@
 /**
  * Small snapshots built by hand: a graph of a few records and the reads the hub
- * would answer for it, each shaped as `@armature/client` types them. A rule's
+ * would answer for it, each shaped as `@armatureproject/client` types them. A rule's
  * test builds the least graph that makes it fire, and the least change that
  * makes it quiet.
  */
-import type { AttestationsReport, CoverageDeclaration, CoverageReport, ModuleContentReport } from '@armature/client';
+import type { AttestationsReport, CoverageDeclaration, CoverageReport, ModuleContentReport } from '@armatureproject/client';
 import type { Doc, Snapshot } from '../src/types.js';
 
 type Verdict = CoverageDeclaration['coverage']['status'];

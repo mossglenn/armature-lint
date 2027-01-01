@@ -14,7 +14,7 @@
  * branch per run, and CI's is fresh each time.
  */
 import { describe, expect, it } from 'vitest';
-import { createClient, type CheckRun } from '@armature/client';
+import { createClient, type CheckRun } from '@armatureproject/client';
 import { HUB_REVISION, main } from '../src/cli.js';
 
 const hubUrl = process.env.ARMATURE_HUB_URL;
