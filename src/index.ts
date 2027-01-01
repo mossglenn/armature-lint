@@ -1,8 +1,8 @@
 /**
- * `@armature/lint`: the rule engine as a library, for the command line here and
- * for any tool that wants to show what Lint would say (Quiver, a service beside
- * a hub). Since L2 also the pieces `watch` and `serve` are built from: the feed
- * loop, the two modes and the reporting of check runs.
+ * `@armatureproject/lint`: the rule engine as a library, for the command line
+ * here and for any tool that wants to show what Lint would say (Quiver, a
+ * service beside a hub). Since L2 also the pieces `watch` and `serve` are built
+ * from: the feed loop, the two modes and the reporting of check runs.
  */
 export { lint, summarize, type LintOptions } from './engine.js';
 export { follow, type FollowOptions } from './follow.js';
